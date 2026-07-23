@@ -129,6 +129,15 @@ export interface TargetResolver {
   text?: string;
   /** Keep only matches intersecting the viewport (trusted-click precondition). */
   inViewport?: boolean;
+  /** Keep only matches that actually RECEIVE a pointer event at their center
+   *  (elementFromPoint hit-test). Kills the stacked-dialog trap: SPAs that
+   *  keep every dialog mounted leave N same-class buttons "visible" — only
+   *  the top of the stack is interactable. Off-viewport candidates pass. */
+  topmost?: boolean;
+  /** Scope: resolve THIS resolver inside the subtree of the element `within`
+   *  resolves to (recursively nestable) — the relational query in one op.
+   *  Per ADR 2026-07-12-target-resolver-within. */
+  within?: Target;
 }
 
 /** A tab-bound element target: bare selector string (sugar for
@@ -197,17 +206,26 @@ export interface ExtractSpec {
 
 export interface ExtractOp {
   op: "extract";
-  root: string;
-  per_item: Record<string, ExtractSpec>;
-  /** JSONata expression resolving to the source HTML string; defaults to
-   *  `_phase_last` (the prior op's value, e.g. a preceding op:fetch's HTML).
-   *  Engine-inline, parsed server-side; no peer involvement. */
+  /** ROOT selector (live/HTML sources) or a JSON path into the captured
+   *  entries array (network source). Required for a read; optional for the
+   *  network source's arm/stop modes. */
+  root?: string;
+  /** Per-field spec. Required for a read; optional for network arm/stop. */
+  per_item?: Record<string, ExtractSpec>;
+  /** JSONata expression resolving to the source HTML string, OR the sentinel
+   *  `"network"` selecting the CDP-captured-response source (ADR 2026-07-23).
+   *  Defaults to `_phase_last` (the prior op's value, e.g. a preceding
+   *  op:fetch's HTML). HTML is engine-inline; `"network"` routes to the peer. */
   from?: string;
   /** `true` = extract from the LIVE page DOM via the extension peer (tab-bound):
    *  `root` runs through the shared resolver (open-shadow + same-origin-iframe
    *  piercing); per_item applies the same ExtractSpec semantics. Omitted =
    *  engine-inline over `from`/`_phase_last` HTML (ADR 2026-07-22-op-extract-live). */
   live?: boolean;
+  /** Capture lifecycle for from:"network" (ADR 2026-07-23). "arm" starts CDP
+   *  capture (no read); "read" (default) dumps + applies per_item over the
+   *  buffered entries; "stop" ends capture. Ignored for HTML/live sources. */
+  mode?: "arm" | "read" | "stop";
   save?: string;
 }
 
