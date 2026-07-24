@@ -73,13 +73,13 @@ test("schema OpName.enum exactly matches OP_NAMES_V2 in src/types.ts (bidirectio
     `OpName drift:\n  in TS  not in schema: ${tsOps.filter((o) => !schemaOps.includes(o))}\n  in schema not in TS: ${schemaOps.filter((o) => !tsOps.includes(o))}`,
   );
 
-  // Same length confirms no duplicates within either (17 = 11 + 2 host +
-  // 2 output pdf/notify (ADR 2026-07-08) + 1 host-observation ax (ADR
-  // 2026-07-12) + 1 host-capability op:host (ADR 2026-07-16-primitive-set-
-  // narrow-waist); highlight/screencast/point retired per ADR
-  // 2026-07-13-op-union-minimization)
-  assert.equal(tsOps.length, 17, `OP_NAMES_V2 must have 17 entries (got ${tsOps.length})`);
-  assert.equal(schemaOps.length, 17, `schema OpName.enum must have 17 entries (got ${schemaOps.length})`);
+  // Same length confirms no duplicates within either (18 = 11 + 2 host +
+  // 3 output pdf/screenshot/notify (ADRs 2026-07-08, 2026-07-19-op-screenshot)
+  // + 1 host-observation ax (ADR 2026-07-12) + 1 host-capability op:host
+  // (ADR 2026-07-16-primitive-set-narrow-waist); highlight/screencast/point
+  // retired per ADR 2026-07-13-op-union-minimization)
+  assert.equal(tsOps.length, 18, `OP_NAMES_V2 must have 18 entries (got ${tsOps.length})`);
+  assert.equal(schemaOps.length, 18, `schema OpName.enum must have 18 entries (got ${schemaOps.length})`);
 });
 
 test("every TS op interface has a matching $defs entry", () => {
@@ -128,8 +128,12 @@ test("schema does not enumerate any deleted v0.x op names", () => {
   // Sentinel list — exact names that were in v0.x schema and got deleted
   // at v2 launch (2026-05-03). Catching these is the regression check for
   // the original silent-drift bug. See LeonTing1010/tap#8.
+  // NOTE: `screenshot` was on this list until 2026-07-24. It is no longer a
+  // v0.x ghost — it was RE-INTRODUCED as a first-class v2 host-output op in
+  // v0.23.0 (tap-core ADR 2026-07-19-op-screenshot), so enumerating it is
+  // correct, not drift. Removed from the sentinel rather than suppressed.
   const V0X_DELETED = [
-    "exec", "parseXML", "screenshot", "scroll",
+    "exec", "parseXML", "scroll",
     "compute", "filter", "project", "sort", "dedupe",
     "pick", "limit", "concat", "pipe",
   ];

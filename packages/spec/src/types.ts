@@ -367,6 +367,21 @@ export interface PdfOp {
   save?: string;
 }
 
+/** Host output op (ADR 2026-07-19-op-screenshot): render the bound tab (or a
+ *  clipped element) to base64 PNG/JPEG via CDP Page.captureScreenshot, persisted
+ *  to `~/.tap/artifacts/<save>.<ext>`. The raster analogue of op:pdf.
+ *  PUBLIC mirror of core/types.ts:ScreenshotOp. */
+export interface ScreenshotOp {
+  op: "screenshot";
+  /** Image format. Default "jpeg" (peer default); use "png" for card art. */
+  format?: "png" | "jpeg";
+  /** 0-100 for jpeg. Peer default 50. */
+  quality?: number;
+  /** CSS selector to clip (element screenshot). Omit = full viewport. */
+  target?: string;
+  save?: string;
+}
+
 /** Host op: push a `message` to the Tap side panel (plan→human output).
  *  PUBLIC mirror of core/types.ts:NotifyOp. */
 export interface NotifyOp {
@@ -407,18 +422,21 @@ export type Op =
   | IfOp | ForeachOp | ParallelOp
   | EvalOp | TabOp | BookmarkOp
   | PdfOp
+  | ScreenshotOp
   | NotifyOp
   | AxOp
   | HostOp;
 
-/** Runtime constant for the 17-op closure (op:host added per ADR
- *  2026-07-16-primitive-set-narrow-waist; highlight/screencast/point retired
+/** Runtime constant for the 18-op closure (op:host added per ADR
+ *  2026-07-16-primitive-set-narrow-waist; op:screenshot per ADR
+ *  2026-07-19-op-screenshot; highlight/screencast/point retired
  *  per ADR 2026-07-13-op-union-minimization). */
 export const OP_NAMES_V2 = [
   "fetch", "nav", "wait", "input", "extract", "cookies", "tap",
   "if", "foreach", "parallel",
   "eval", "tab", "bookmark",
   "pdf",
+  "screenshot",
   "notify",
   "ax",
   "host",
