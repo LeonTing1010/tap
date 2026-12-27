@@ -62,7 +62,7 @@
  * structured warning.
  */
 
-import type { Plan, Op } from "@taprun/spec";
+import type { Flow as Plan, Op } from "@taprun/spec";
 
 export interface PlaywrightToTapOptions {
   /** Required — the tap's site identifier (e.g., "github"). */
@@ -517,4 +517,4 @@ export function playwrightToTap(
 // Re-exports for convenience
 // ---------------------------------------------------------------------------
 
-export type { Plan, Op } from "@taprun/spec";
+export type { Flow as Plan, Op } from "@taprun/spec";

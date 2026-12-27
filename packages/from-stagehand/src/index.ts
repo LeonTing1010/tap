@@ -46,7 +46,7 @@
  * Strict mode throws a StagehandConversionError instead.
  */
 
-import type { Op, Plan } from "@taprun/spec";
+import type { Op, Flow as Plan } from "@taprun/spec";
 
 export interface StagehandToTapOptions {
   site: string;

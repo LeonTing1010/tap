@@ -284,7 +284,7 @@ export function puppeteerToTap(
     // union. We synthesize a placeholder key from site/name; author MUST
     // refine to a real CEL expression that uniquely identifies the
     // intended side-effect (per ADR §10 Plan.key dedup contract).
-    const plan: Flow = {
+    const flow: Flow = {
       id,
       ...(options.description ? { description: options.description } : {}),
       act: ops,
@@ -295,7 +295,7 @@ export function puppeteerToTap(
   }
 
   // Read variant — observe only, no act/key.
-  const plan: Flow = {
+  const flow: Flow = {
     id,
     ...(options.description ? { description: options.description } : {}),
     observe: ops,
