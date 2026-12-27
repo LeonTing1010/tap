@@ -11,14 +11,14 @@
       "method": "GET",
       "format": "json",
       "save": "body",
-      "expect": "has(result.name) && \"dist-tags\" in result && size(result.versions) > 0"
+      "expect": "result.name == \"@taprun/cli\" && \"dist-tags\" in result && \"latest\" in result[\"dist-tags\"] && size(result.versions) > 0"
     }
   ],
   "return": "{\"outcome\": dyn(has(observe.body.name) ? \"ok\" : \"unavailable\"), \"reason\": dyn(has(observe.body.name) ? \"\" : \"registry record has no name field\"), \"name\": dyn(observe.body.name), \"latest\": dyn(observe.body[\"dist-tags\"][\"latest\"]), \"version_count\": dyn(size(observe.body.versions))}",
   "must": [
     {
       "moment": "post_return",
-      "holds": "result.outcome == \"ok\" && result.version_count > 0"
+      "holds": "result.outcome == \"ok\" && result.name == \"@taprun/cli\" && result.version_count > 0 && size(result.latest) > 0 && result.latest in observe.body.versions && result.latest == observe.body[\"dist-tags\"][\"latest\"]"
     }
   ],
   "source_url": "https://registry.npmjs.org/@taprun/cli",

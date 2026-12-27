@@ -1,6 +1,6 @@
 name: golden-replay
 
-# Layer 2 — CLI golden-replay against credential-free public APIs. Validates
+# Layer 2 — CLI golden-replay against public APIs. Validates
 # end-to-end that the Tap binary can fetch real substrate data and that
 # per-tap op.expect predicates still pass against today's API shape.
 #
@@ -25,6 +25,9 @@ on:
 
 jobs:
   replay:
+    permissions:
+      contents: read
+      issues: read
     strategy:
       fail-fast: false
       matrix:
@@ -36,27 +39,28 @@ jobs:
           - algolia/hn-search
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
 
-      - name: Replay ${{ matrix.plan }}
-        # Flow fixtures live under test/golden-replay/flows/<site>/<name>.flow.json
-        # (mirrors ~/.tap/flows/ layout) and are pointed at via TAP_HOME so the
-        # CLI loads them without polluting user state. Drift in any op.expect
-        # surfaces as exit 1 with a tap_drifted envelope on stdout.
-        #
-        # NOTE (2026-08-03): this job runs unpinned `npx -y @taprun/cli`, so a
-        # release that changes the flow format kills it — which is exactly what
-        # happened. 0.26.0 moved plans/*.plan.json -> flows/*.flow.json and
-        # retired the v2 JSONata spelling for CEL; these fixtures were the only
-        # v2 holdouts left in the repo and went red for 9 nights unnoticed.
-        # Keep it unpinned on purpose: that red WAS the signal that a
-        # recompile-not-migrate release had left something behind.
+      # Always install the current public CLI. Pinning here would hide
+      # incompatibilities between a new release and existing saved flows.
+      - name: Install the current public CLI
         run: |
-          TAP_HOME="$PWD/test/golden-replay" \
-            npx -y @taprun/cli "${{ matrix.plan }}"
+          bin=$(npx -y --package=@taprun/cli -c 'command -v tap')
+          test -x "$bin"
+          echo "TAP_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Replay ${{ matrix.plan }}
+        timeout-minutes: 5
+        env:
+          PLAN: ${{ matrix.plan }}
+          # Only this API needs the runner's read-only quota. The checked-in
+          # fixture still works without authentication outside Actions.
+          API_READ_TOKEN: ${{ matrix.plan == 'github/stagehand-recent-issues' && github.token || '' }}
+        run: bash test/golden-replay/replay.sh
 
   # The reason this job exists is that the fixtures above were red for nine
   # consecutive nights and nobody found out until the owner happened to open a
@@ -94,9 +98,16 @@ jobs:
 
           # Match on exact title rather than a label so the job owns no state
           # outside the issue itself (a missing label would fail the create).
-          NUM=$(gh issue list --repo "$REPO" --state open --limit 100 \
-                  --json number,title \
-                  --jq "[.[] | select(.title == \"$TITLE\")] | .[0].number // empty")
+          # A timed-out lookup must never be mistaken for an empty list.
+          # Retry only the idempotent lookup, not a comment or issue creation.
+          for wait in 0 2 8; do
+            sleep "$wait"
+            if NUM=$(gh issue list --repo "$REPO" --state open --limit 100 \
+                --json number,title --jq "[.[] | select(.title == \"$TITLE\")] | .[0].number // empty"); then
+              break
+            fi
+            if [ "$wait" = 8 ]; then exit 1; fi
+          done
 
           RUN_URL="https://github.com/$REPO/actions/runs/$RUN_ID"
 
@@ -130,10 +141,9 @@ jobs:
 
           BODY=$(cat <<EOF
           The nightly \`golden-replay\` workflow is failing. It replays five
-          credential-free public-API flows and asserts each one's \`op.expect\`
-          and \`post_return\` \`must\` against live HTTP, so a red here means
-          either a substrate API changed shape, or a Tap release changed the
-          flow format out from under the fixtures.
+          public API flows and checks the returned data against each flow's
+          requirements. Check the failed jobs for network errors, API changes,
+          CLI regressions or missing verification evidence.
 
           **Latest failing run:** $RUN_URL
           **Result:** \`$RESULT\`

@@ -14,6 +14,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - name: Extension archive and offline replay checks
+        run: node --test extension/test/package.test.mjs test/golden-replay/replay.test.mjs
       - name: Protocol contract
         run: node extension/test/protocol.test.mjs
       - name: Architecture
