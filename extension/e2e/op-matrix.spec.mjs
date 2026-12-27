@@ -25,7 +25,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..");
+const extensionPath = process.env.TAP_EXTENSION_PATH ?? path.resolve(__dirname, "..");
 
 // 1x1 transparent PNG — stamp fixture for op:pdf mode:stamp.
 const TINY_PNG_B64 =

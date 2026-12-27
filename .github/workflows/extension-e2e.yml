@@ -18,22 +18,30 @@ on:
   pull_request:
     paths:
       - "extension/**"
+      - "scripts/package-extension.sh"
       - ".github/workflows/extension-e2e.yml"
   workflow_dispatch:
 
 jobs:
   popup-visual:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: extension/e2e
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: extension/e2e/package-lock.json
+
+      - name: Load the release zip in Chromium
+        working-directory: .
+        run: |
+          bash scripts/package-extension.sh "$RUNNER_TEMP/extension.zip"
+          unzip -q "$RUNNER_TEMP/extension.zip" -d "$RUNNER_TEMP/extension"
+          echo "TAP_EXTENSION_PATH=$RUNNER_TEMP/extension" >> "$GITHUB_ENV"
 
       - name: Install npm deps (@playwright/test)
         run: npm install

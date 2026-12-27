@@ -19,7 +19,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..");
+const extensionPath = process.env.TAP_EXTENSION_PATH ?? path.resolve(__dirname, "..");
 
 async function loadExtension() {
   const userDataDir = await fs.promises.mkdtemp(

@@ -23,7 +23,7 @@ import os from "node:os";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const extensionPath = path.resolve(__dirname, "..");
+const extensionPath = process.env.TAP_EXTENSION_PATH ?? path.resolve(__dirname, "..");
 
 // One observable-effect contract per peer op. `setup` seeds a deterministic
 // side-effect surface; `run` dispatches through the real SW via send(); `effect`

@@ -29,6 +29,13 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: extension/e2e/package-lock.json
+      - name: Load the release zip in Chromium
+        working-directory: .
+        run: |
+          bash scripts/package-extension.sh "$RUNNER_TEMP/extension.zip"
+          unzip -q "$RUNNER_TEMP/extension.zip" -d "$RUNNER_TEMP/extension"
+          echo "TAP_EXTENSION_PATH=$RUNNER_TEMP/extension" >> "$GITHUB_ENV"
+
       - name: Install npm deps (@playwright/test)
         run: npm install
       - name: Cache Playwright browsers
