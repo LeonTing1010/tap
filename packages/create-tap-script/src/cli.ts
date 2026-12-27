@@ -1,21 +1,5 @@
 #!/usr/bin/env node
-/**
- * create-tap-script — scaffold a starter Tap v2 .flow.json.
- *
- * Usage:
- *   npx create-tap-script <site>/<name> "<description>" [--write] [--out DIR]
- *
- * Example:
- *   npx create-tap-script github/issues "List issues for a repo"
- *
- * Creates:
- *   <DIR>/<site>/<name>.flow.json   (the starter v2 Flow)
- *   <DIR>/<site>/<name>.README.md   (next-steps notes)
- *
- * Per ADR 2026-05-04 (ecosystem-v2-launch §2.4 + §2.5) this scaffolder
- * emits the v2 Flow shape directly (NOT the v1 W3C Annotation envelope,
- * NOT a `.tap.json` file). The runtime reads bare Flow documents.
- */
+/** Write a starter flow and usage notes alongside it. */
 import { writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -47,16 +31,17 @@ async function main(argv: string[]): Promise<number> {
   const flowPath = join(outDir, site, `${name}.flow.json`);
   const readmePath = join(outDir, site, `${name}.README.md`);
 
-  if (existsSync(flowPath) && !parsed.force) {
+  const existing = [flowPath, readmePath].find(existsSync);
+  if (existing && !parsed.force) {
     console.error(
-      `error: ${flowPath} already exists. Pass --force to overwrite.`,
+      `error: ${existing} already exists. Pass --force to overwrite.`,
     );
     return 1;
   }
 
   const flow = buildStarterFlow({ site, name, description, variant });
   await mkdir(dirname(flowPath), { recursive: true });
-  await writeFile(flowPath, JSON.stringify(plan, null, 2) + "\n", "utf8");
+  await writeFile(flowPath, JSON.stringify(flow, null, 2) + "\n", "utf8");
   await writeFile(
     readmePath,
     buildReadme({ site, name, description, variant }),
@@ -65,15 +50,7 @@ async function main(argv: string[]): Promise<number> {
 
   console.log(`wrote ${flowPath}`);
   console.log(`wrote ${readmePath}`);
-  console.log("");
-  console.log("Next steps:");
-  console.log(`  - Open ${flowPath} and customize observe / args / return.`);
-  if (variant === "read") {
-    console.log(
-      `  - To convert to a write tap, add act + key fields (see commented block in README).`,
-    );
-  }
-  console.log(`  - Run via the Tap CLI: tap-v2 run ${site}/${name}`);
+  console.log(`Customize the endpoint and verification rules in ${flowPath} before running.`);
   return 0;
 }
 
@@ -85,8 +62,8 @@ Arguments:
   "description"     Optional human description of what the tap does
 
 Options:
-  --write           Scaffold a write-variant flow (act + key required)
-  --variant <r|w>   Equivalent to --write; "read" (default) or "write"
+  --write           Scaffold a write flow with confirmation
+  --variant <read|write>   Equivalent to --write; "read" (default) or "write"
   --out <DIR>       Output directory (default: cwd)
   --force           Overwrite existing files
   --help            Show this help
@@ -104,85 +81,26 @@ function buildReadme(opts: {
   variant: "read" | "write";
 }): string {
   const { site, name, description, variant } = opts;
-  const variantLine = variant === "read"
-    ? "Read variant — no side effects. Doctor auto-runs on this tap."
-    : "Write variant — has side effects. Includes act + key for intent dedup.";
-
-  const writeBlock = variant === "read"
-    ? `
-## Convert to a write tap
-
-A write tap mutates state and uses an intent key to dedup re-runs. To
-convert this read tap, add the \`act\` and \`key\` fields:
-
-\`\`\`jsonc
-{
-  // ...keep id, description, args, requires, observe, return as-is...
-  "act": [
-    {
-      "op": "fetch",
-      "url": "https://api.${site}.example.com/{{$args.someArg}}",
-      "method": "POST",
-      "format": "json",
-      "credentials": "page-session",
-      "body": { "example": "{{$args.someArg}}" },
-      "save": "$2"
-    }
-  ],
-  "key": "'someArg:' & $args.someArg",
-  "dedup_ttl_seconds": 86400,
-  "return": "$2.body"
-}
-\`\`\`
-
-\`act\` non-empty implies \`key\` (CEL expression) is required — the
-\`Plan\` discriminated union in \`@taprun/spec\` enforces this at the
-type level. Same key + unexpired ttl ⇒ runtime skips re-execution.
-`
-    : "";
-
-  return `# ${site}/${name}.flow.json — starter v2 plan
-
-Scaffolded by \`create-tap-script\` on ${new Date().toISOString().slice(0, 10)}.
+  const guidance = variant === "read"
+    ? "The GET must return the requested ID. Add checks for the content your task needs."
+    : "This example sends a POST. Adapt and test it on a disposable item. The confirmation GET must report the requested ID and the new state.";
+  return `# ${site}/${name}
 
 ${description}
 
-## Plan
+${guidance}
 
-- **site**: \`${site}\`
-- **name**: \`${name}\`
-- **variant**: ${variantLine}
-- **runtime**: \`extension\` (reuses your authenticated browser session via \`credentials: "page-session"\`)
+Replace the example origin in every navigation and request. Keep each
+page-session request on the origin of its preceding navigation. Edit
+the argument, result expression and checks to match your API.
 
-## Next steps
+When ready, install the flow under \`~/.tap/flows/${site}/${name}.flow.json\`
+and run it with the Tap extension connected.
 
-1. Open \`${name}.flow.json\` and customize:
-   - \`args\` — declare the inputs your tap accepts (with CEL constraints
-     via \`arg_constraints\` if needed)
-   - \`observe\` — the read-current-state op sequence (fetch / nav /
-     extract / etc.)
-   - \`return\` — a CEL expression projecting the observed state into
-     the value the tap returns
+\`\`\`bash
+tap ${site}/${name} someArg=example-id
+\`\`\`
 
-   See https://taprun.dev/spec/ for the 11-op closed union and CEL
-   reference.
-
-2. Validate the flow structure:
-   \`\`\`bash
-   npx -p @taprun/spec validate ./${name}.flow.json
-   \`\`\`
-
-3. Run via the Tap CLI:
-   \`\`\`bash
-   brew install LeonTing1010/tap/taprun
-   tap-v2 run ${site}/${name} --someArg some-value
-   \`\`\`
-
-4. Monitor for drift:
-   \`\`\`bash
-   tap-v2 doctor ${site}/${name}
-   \`\`\`
-${writeBlock}
 ## Have an existing Playwright/Puppeteer script?
 
 Use one of the @taprun/from-* adapters to convert it:

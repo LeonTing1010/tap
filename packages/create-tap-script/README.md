@@ -14,9 +14,8 @@ github/
 └── issues.README.md     # next-steps notes
 ```
 
-## Why
-
-The friction model that won Stagehand 745K weekly downloads is "one command, ready to go." `npx create-tap-script` mirrors that for Tap v2. Stop hand-writing Plan documents — start with a working stub that already uses the user's authenticated browser session via `credentials: "page-session"`.
+The starter uses a placeholder origin. Edit every navigation and request
+URL, the argument, and the result checks for your own API before running it.
 
 ## Usage
 
@@ -26,49 +25,25 @@ npx create-tap-script@latest <site>/<name> ["description"] [options]
 
 | Option | Default | Notes |
 |---|---|---|
-| `--write` | off | Scaffold a write-variant plan (adds `act` + `key`) |
+| `--write` | off | Include a write and an independent confirmation |
 | `--variant read\|write` | `read` | Equivalent to `--write` |
 | `--out DIR` | cwd | Output directory |
 | `--force` | off | Overwrite existing files |
 | `--help` | — | Show usage |
 
-## What you get
+## What the starter checks
 
-A read-variant starter (the default):
+A read flow navigates to the example origin, requests an item in the page
+session and checks that the returned ID matches the argument. Its
+`post_return` condition verifies the delivered item. Add the content checks
+your task requires.
 
-```jsonc
-{
-  "id": { "site": "github", "name": "issues" },
-  "description": "List issues for a repo",
-  "args": {
-    "someArg": {
-      "type": "string",
-      "required": true,
-      "description": "Example argument referenced by the templated fetch URL."
-    }
-  },
-  "requires": { "runtime": "extension" },
-  "observe": [
-    {
-      "op": "fetch",
-      "url": "https://api.github.example.com/{{ args.someArg }}",
-      "method": "GET",
-      "format": "json",
-      "credentials": "page-session",
-      "save": "$1"
-    }
-  ],
-  "return": "$1.body"
-}
-```
+A write flow sends a POST, then reads the item again. Its `post_act`
+condition checks both the requested ID and the expected new state. Try it
+on a disposable item first. Adjust the state transition to your API.
 
-Pass `--write` to scaffold a mutation tap with `act` + `key` (intent dedup) instead.
-
-## Spec & op set
-
-The output is a bare Tap v2 Plan (`@taprun/spec` v1.0+) — the W3C Annotation envelope and `op:exec` from v0.x are gone. Plans use the closed 13-op union: `fetch` · `nav` · `wait` · `input` · `extract` · `cookies` · `tap` · `if` · `foreach` · `parallel` · `eval` · `tab` · `bookmark`. CEL handles all data shaping; there is no `intent: "read"|"write"` field — read vs write is encoded as the Plan discriminated union (presence of `act` + `key`).
-
-See <https://taprun.dev/spec/> for the full reference.
+Both examples use CEL and named observations. Keep the navigation and
+page-session requests on the same origin. See the [flow spec](https://taprun.dev/spec/).
 
 ## Have an existing script?
 

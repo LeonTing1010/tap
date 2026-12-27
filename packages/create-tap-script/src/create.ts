@@ -1,18 +1,4 @@
-/**
- * Pure helpers — no I/O, no process exits. Tested via node --test.
- *
- * Emits Tap v2 Flow documents per ADR 2026-05-03 (unified-tap-primitive)
- * and ADR 2026-05-04 (ecosystem-v2-launch §2.4 + §2.5).
- *
- * v2 vs v1 changes (relevant here):
- *   - Output file extension is `.flow.json` (NOT `.tap.json`).
- *   - Output is a BARE Flow object (NOT a W3C Annotation envelope).
- *   - No `intent: "read" | "write"` field — Flow is a TS discriminated
- *     union; presence of `act` + `key` denotes the write variant.
- *   - No `op:exec`, no `legacy:true`, no `generator` field.
- *   - 11-op closed union (fetch / nav / wait / input / extract / cookies /
- *     tap / if / foreach / parallel / eval).
- */
+/** Pure helpers for the create-tap-script CLI. */
 import process from "node:process";
 
 export type Variant = "read" | "write";
@@ -103,92 +89,61 @@ export function parseArgs(argv: string[]): ParsedArgs {
   return { site, name, description, variant, outDir, force, help };
 }
 
-/**
- * Build a minimal but real Tap v2 Flow as a starting point.
- *
- * Returns an unknown so callers serialize via JSON.stringify; we do not
- * import @taprun/spec types here to keep this package's runtime
- * dependency footprint at zero (devDep only).
- *
- * The shape is hand-mirrored from `core/types.ts` (PUBLIC subset per
- * ADR 2026-05-04 §2.4).
- */
-export function buildStarterFlow(opts: StarterOptions): unknown {
+/** Build a starter without loading a browser or calling an endpoint. */
+export function buildStarterFlow(opts: StarterOptions) {
   const { site, name, description, variant } = opts;
-  const exampleUrl =
-    `https://api.${site}.example.com/{{$args.someArg}}`;
-
-  // Read variant — the default, no act/key. The op:fetch uses
-  // page-session credentials so it reuses the user's authenticated
-  // browser session at runtime.
-  const readFlow = {
+  const base = `https://api.${site}.example.com/`;
+  const nav = { op: "nav", url: base };
+  const get = {
+    op: "fetch",
+    url: base + "items/{{args.someArg}}",
+    method: "GET",
+    credentials: "page-session",
+    format: "json",
+    save: "item",
+    expect: "has(result.id) && result.id == args.someArg",
+  };
+  const common = {
     id: { site, name },
     description,
     args: {
-      someArg: {
-        type: "string",
-        required: true,
-        description:
-          "Example argument referenced by the templated fetch URL. Rename and add more under `args` as needed.",
-      },
+      someArg: { type: "string", required: true, description: "ID of the requested item" },
     },
-    requires: { runtime: "extension" as const },
-    observe: [
-      {
-        op: "fetch",
-        url: exampleUrl,
-        method: "GET",
-        format: "json",
-        // page-session: reuses the user's authenticated browser cookies.
-        // Per core/types.ts FetchOp, must be same-origin with
-        // a target reachable from the page context. Use "deno-host" for
-        // unauthenticated public APIs called from the runtime host.
-        credentials: "page-session",
-      },
-    ],
-    // JSONata expression (v2 phase 1.x; CEL swap planned per parent ADR §12.6)
-    // — `$observe` is the last observe-op return value. For a single op:fetch,
-    // it is the parsed JSON body itself.
-    return: "$observe",
+    requires: { runtime: "extension" },
+    observe: [nav, get],
   };
-
   if (variant === "read") {
-    return readFlow;
+    return {
+      ...common,
+      return: '{"outcome": dyn("ok"), "reason": dyn(""), "data": dyn(observe.item)}',
+      must: [{
+        moment: "post_return",
+        holds: 'result.outcome == "ok" && result.data.id == args.someArg',
+      }],
+    };
   }
-
-  // Write variant — adds act + key. Includes a comment-friendly
-  // structure showing how a write tap composes observe (read current
-  // state) with act (mutate) and a CEL key for intent dedup.
   return {
-    ...readFlow,
-    // The act phase performs the mutation. Replace this stub with the
-    // real op sequence (input, fetch POST, etc.).
-    act: [
-      {
-        op: "fetch",
-        url: exampleUrl,
-        method: "POST",
-        format: "json",
-        credentials: "page-session",
-        body: { example: "{{$args.someArg}}" },
-      },
-    ],
-    // Intent dedup key — same key + ttl ⇒ skipped re-execution.
-    // JSONata expression: `&` is string concat; `$args.x` accesses an arg.
-    key: "'someArg:' & $args.someArg",
+    ...common,
+    act: [nav, {
+      op: "fetch",
+      url: get.url,
+      method: "POST",
+      credentials: "page-session",
+      format: "json",
+      body: { id: "{{args.someArg}}", state: "updated" },
+      save: "response",
+    }],
+    key: '"update:" + args.someArg',
     dedup_ttl_seconds: 86400,
-    // Optional precondition — gate act on observed state.
-    // precondition: "$exists($observe) and $observe.deleted = false",
-    return: "$act",
+    confirm: [nav, get],
+    must: [{
+      moment: "post_act",
+      holds: 'confirm.item.id == args.someArg && confirm.item.state == "updated"',
+    }],
+    return: "confirm.item",
   };
 }
 
-/**
- * Structural validator for the starter Flow shape — used by tests in
- * the absence of a published @taprun/spec@1.0. Mirrors core/types.ts
- * shape rules at a basic level: id present, ops use the closed 11-op
- * union, no forbidden v1 fields.
- */
 const V2_OPS = new Set([
   "fetch", "nav", "wait", "input", "extract", "cookies", "tap",
   "if", "foreach", "parallel",
@@ -207,10 +162,10 @@ export interface ValidationResult {
   failures: string[];
 }
 
-export function validateV2Flow(plan: unknown): ValidationResult {
+export function validateV2Flow(flow: unknown): ValidationResult {
   const failures: string[] = [];
-  if (!plan || typeof flow !== "object" || Array.isArray(plan)) {
-    return { ok: false, failures: ["plan must be a non-array object"] };
+  if (!flow || typeof flow !== "object" || Array.isArray(flow)) {
+    return { ok: false, failures: ["flow must be a non-array object"] };
   }
   const p = flow as Record<string, unknown>;
   for (const f of FORBIDDEN_FIELDS) {
@@ -227,23 +182,24 @@ export function validateV2Flow(plan: unknown): ValidationResult {
     failures.push("flow.id must be { site: string, name: string }");
   }
   if (typeof p.return !== "string") {
-    failures.push("plan.return must be a CEL expression string");
+    failures.push("flow.return must be a CEL expression string");
   }
   // Discriminated union check: act presence implies key presence.
   if ("act" in p) {
-    if (!Array.isArray(p.act)) failures.push("plan.act must be an Op[]");
+    if (!Array.isArray(p.act)) failures.push("flow.act must be an Op[]");
     if (typeof p.key !== "string") {
-      failures.push("write variant: plan.key (CEL string) is required when act is present");
+      failures.push("write variant: flow.key (CEL string) is required when act is present");
     }
   } else {
     if ("key" in p) {
-      failures.push("read variant: plan.key must not be present without act");
+      failures.push("read variant: flow.key must not be present without act");
     }
   }
-  // Walk ops in observe + act + control-flow children.
+  // Check top-level operations in each phase.
   const ops: unknown[] = [];
   if (Array.isArray(p.observe)) ops.push(...p.observe);
   if (Array.isArray(p.act)) ops.push(...p.act);
+  if (Array.isArray(p.confirm)) ops.push(...p.confirm);
   for (const o of ops) {
     if (!o || typeof o !== "object") {
       failures.push("op must be an object");
@@ -262,3 +218,6 @@ export function validateV2Flow(plan: unknown): ValidationResult {
   }
   return { ok: failures.length === 0, failures };
 }
+
+// Existing programmatic consumers still import the original names.
+export { buildStarterFlow as buildStarterPlan, validateV2Flow as validateV2Plan };
