@@ -43,7 +43,7 @@ Tap 0.30.5 在终端提供 `--digest`、`--ops` 和 `--draft`，分别用于查�
 
 公开 HTTP 接口可直接读取。要使用 Chrome 标签页，请在目标配置文件中安装 [Taprun 扩展](https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce)，由用户检查并批准权限。
 
-Windows x64 需要 Chrome、Windows PowerShell 和 Tap 0.30.4 或更高版本。旧版用户保留扩展，用运行 Chrome 的系统账号重新执行 `bridge setup`。该命令为当前用户注册宿主。PowerShell 可直接使用以下命令。
+Windows x64 需要 Chrome、Windows PowerShell 和 Tap 0.30.4 或更高版本。升级后保留扩展，用运行 Chrome 的系统账号重新执行 `bridge setup`，刷新当前用户已注册的宿主。0.30.5 将 Windows 监听进程的启动等待上限调整为 15 秒。如果系统提示文件占用，先保存浏览器里的工作，退出 Chrome，重新执行安装命令后再打开 Chrome。PowerShell 可直接使用以下命令。
 
 ```powershell
 npx.cmd -y @taprun/cli@latest --version

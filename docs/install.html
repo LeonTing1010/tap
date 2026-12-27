@@ -384,7 +384,7 @@ robots: "index,follow"
       <p>Look for <span class="badge-illustration green">Connected</span> in the popup and four passing checks in the terminal. The connection lasts while the extension is active.</p>
       <p>If you already have the CLI on your PATH, run <code>tap bridge setup</code> and <code>tap embed --verify</code>. For a downloaded Windows binary, keep it in a permanent folder and use <code>.\tap-windows-x64.exe</code> in place of <code>tap</code>.</p>
       <h3 id="windows">Windows setup and upgrades</h3>
-      <p>Use Chrome on Windows x64 with Windows PowerShell available. If you used Tap 0.30.3 or earlier, repeat the setup command above to install the current host. The existing Chrome extension can stay installed. If PowerShell cannot run <code>npx.ps1</code>, use <code>npx.cmd</code> for both commands.</p>
+      <p>Use Chrome on Windows x64 with Windows PowerShell available. After an upgrade, repeat the setup command above to refresh the registered host. Tap 0.30.5 gives PowerShell more time to start. If Windows reports that the host file is in use, save your browser work, exit Chrome, repeat setup and reopen Chrome. The existing Chrome extension can stay installed. If PowerShell cannot run <code>npx.ps1</code>, use <code>npx.cmd</code> for both commands.</p>
       <p>Setup registers the host for your account under <code>HKCU</code>. Chrome starts it on demand. If another Chrome profile is connected, close it before retrying in this profile. If your organization restricts native messaging or PowerShell, check with your administrator.</p>
       <p><a href="/changelog.html#v0-30-4">What changed in 0.30.4</a> · <a href="https://github.com/LeonTing1010/tap/issues/7">Other browser requests</a></p>
       <details>
