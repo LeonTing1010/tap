@@ -1,7 +1,7 @@
 {
   "name": "@taprun/spec",
   "version": "1.10.0",
-  "description": "Tap v2 plan format — public TypeScript types for the 13-op closed union, Plan discriminated union, and state-machine enums (Verdict, IntentState). Schema break vs v0.x; see ADR 2026-05-04-ecosystem-v2-launch.",
+  "description": "Public TypeScript types and JSON Schema for Tap flows, browser operations and verification results.",
   "publishConfig": {
     "access": "public"
   },
@@ -31,7 +31,7 @@
   "scripts": {
     "build": "tsc",
     "prepublishOnly": "npm run build && node scripts/pre-publish-check.ts",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs && tsc -p test/tsconfig.json"
   },
   "engines": {
     "node": ">=18"

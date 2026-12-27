@@ -10,7 +10,7 @@
  *
  * This test asserts bidirectional parity of the load-bearing parts:
  *   - OpName.enum in schema ⊇⊆ OP_NAMES_V2 array literal in src/types.ts
- *   - Every TS Op interface name has a $defs entry
+ *   - Every TS operation declaration has a $defs entry
  *   - Every $defs op entry references the matching `op: "<name>"` const
  *
  * Failing this test in CI prevents an npm publish whose schema would
@@ -51,14 +51,11 @@ function extractStringArrayConst(src, name) {
     .filter(Boolean);
 }
 
-/** Extract names of top-level `export interface <Name> {` declarations. */
-function extractInterfaceNames(src) {
-  const re = /^export interface (\w+)\s*\{/gm;
-  const out = [];
-  let m;
-  while ((m = re.exec(src)) !== null) out.push(m[1]);
-  return out;
-}
+// An operation can be an interface or a discriminated union (ExtractOp).
+const opTypes = Array.from(
+  typesSrc.matchAll(/^export (?:interface|type) (\w+Op)\b/gm),
+  (match) => match[1],
+);
 
 // ─── Assertions ──────────────────────────────────────────────────────────
 
@@ -73,34 +70,23 @@ test("schema OpName.enum exactly matches OP_NAMES_V2 in src/types.ts (bidirectio
     `OpName drift:\n  in TS  not in schema: ${tsOps.filter((o) => !schemaOps.includes(o))}\n  in schema not in TS: ${schemaOps.filter((o) => !tsOps.includes(o))}`,
   );
 
-  // Same length confirms no duplicates within either (17 = 11 + 2 host +
-  // 2 output pdf/notify (ADR 2026-07-08) + 1 host-observation ax (ADR
-  // 2026-07-12) + 1 host-capability op:host (ADR 2026-07-16-primitive-set-
-  // narrow-waist); highlight/screencast/point retired per ADR
-  // 2026-07-13-op-union-minimization)
+  // Include screenshot alongside pdf and notify.
   assert.equal(tsOps.length, 18, `OP_NAMES_V2 must have 18 entries (got ${tsOps.length})`);
   assert.equal(schemaOps.length, 18, `schema OpName.enum must have 18 entries (got ${schemaOps.length})`);
 });
 
-test("every TS op interface has a matching $defs entry", () => {
-  const interfaces = extractInterfaceNames(typesSrc);
-  // Every Op-suffixed interface (FetchOp, NavOp, ...) must be in schema $defs.
-  const opInterfaces = interfaces.filter((n) => /Op$/.test(n) && n !== "Op");
-
-  for (const name of opInterfaces) {
+test("every TS operation has a matching $defs entry", () => {
+  for (const name of opTypes) {
     assert.ok(
       schema.$defs[name],
-      `TS interface ${name} has no corresponding entry in schema $defs`,
+      `TS operation ${name} has no corresponding entry in schema $defs`,
     );
   }
 });
 
 test("every schema $defs op entry references a matching `op: \"<name>\"` const", () => {
-  const opInterfaces = extractInterfaceNames(typesSrc).filter(
-    (n) => /Op$/.test(n) && n !== "Op",
-  );
-
-  for (const name of opInterfaces) {
+  const names = [];
+  for (const name of opTypes) {
     const def = schema.$defs[name];
     const opProp = def?.properties?.op;
     assert.ok(opProp, `${name} $defs entry missing properties.op`);
@@ -108,12 +94,19 @@ test("every schema $defs op entry references a matching `op: \"<name>\"` const",
       typeof opProp.const === "string",
       `${name}.properties.op must be { const: "<name>" }; got ${JSON.stringify(opProp)}`,
     );
-    const tsOps = extractStringArrayConst(typesSrc, "OP_NAMES_V2");
-    assert.ok(
-      tsOps.includes(opProp.const),
-      `${name}.properties.op.const = "${opProp.const}" is not a member of OP_NAMES_V2`,
-    );
+    names.push(opProp.const);
   }
+  assert.deepEqual(names.sort(), extractStringArrayConst(typesSrc, "OP_NAMES_V2").sort());
+});
+
+test("schema exposes scoped targets and all network extraction modes", () => {
+  const { TargetResolver, ExtractOp } = schema.$defs;
+  assert.equal(TargetResolver.properties.within.$ref, "#/$defs/Target");
+  assert.equal(TargetResolver.properties.topmost.type, "boolean");
+  assert.deepEqual(ExtractOp.properties.mode.enum, ["arm", "read", "stop"]);
+  // Read requirements are conditional. An arm or stop can omit both fields.
+  assert.ok(!ExtractOp.required.includes("root"));
+  assert.ok(!ExtractOp.required.includes("per_item"));
 });
 
 test("schema $id points at the canonical taprun.dev URL", () => {

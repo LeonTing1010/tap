@@ -11,7 +11,7 @@
  *
  * What's in scope (PUBLIC):
  *   - Flow, ArgSpec, TapId
- *   - Op (13-arm closed union) + every member interface
+ *   - Op (18 operations), operation types and element targets
  *   - OP_NAMES_V2, OpName
  *   - Verdict, IntentState (state-machine enums)
  *   - CelExpr, Json (primitive aliases)
@@ -36,6 +36,8 @@ export type {
   OpName,
   FetchOp,
   NavOp,
+  Target,
+  TargetResolver,
   WaitOp,
   InputOp,
   ExtractOp,
@@ -51,6 +53,7 @@ export type {
   TabGroupColor,
   BookmarkOp,
   BookmarkAction,
+  ScreenshotOp,
   // Plan
   Flow,
   FlowIntent,

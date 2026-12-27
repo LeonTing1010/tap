@@ -44,7 +44,7 @@ export interface ArgSpec {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// L2 — Op closure (11 ops, closed union)
+// L2 — Operation types and the closed Op union
 // ═══════════════════════════════════════════════════════════════════════════
 
 /** Substrate ops (7) — cross runtime RPC boundary. */
@@ -104,9 +104,8 @@ export interface NavOp {
  *  explicit predicate over the match set, so the "first match is a hidden
  *  template/duplicate" footgun is authorable rather than memory-dependent.
  *  A bare `string` is still accepted and is sugar for `{ selector, visible:
- *  true }`. Selection: deepQueryAll(selector) → filter `visible` → filter
- *  `text` → filter `inViewport` → index `nth` (0-based; negatives from the
- *  end, `-1` = last). PUBLIC mirror of core/types.ts:TargetResolver. */
+ *  true }`. Resolve `within` first, then filter matches before applying
+ *  `nth`. PUBLIC mirror of core/types.ts:TargetResolver. */
 export interface TargetResolver {
   /** CSS selector. The ` >>> ` piercing combinator crosses BOTH shadow-root
    *  AND iframe boundaries: `iframeSel >>> innerSel` targets an element inside
@@ -129,6 +128,11 @@ export interface TargetResolver {
   text?: string;
   /** Keep only matches intersecting the viewport (trusted-click precondition). */
   inViewport?: boolean;
+  /** For on-screen matches, require a hit at the center to reach the element
+   *  or a descendant. Combine with inViewport to exclude off-screen matches. */
+  topmost?: boolean;
+  /** Resolve this target first, then search its subtree. Scopes can nest. */
+  within?: Target;
 }
 
 /** A tab-bound element target: bare selector string (sugar for
@@ -200,21 +204,29 @@ export interface ExtractSpec {
   selector?: string;
 }
 
-export interface ExtractOp {
-  op: "extract";
+interface ExtractReadFields {
+  /** Selector for HTML or live DOM reads, or a path into captured entries. */
   root: string;
   per_item: Record<string, ExtractSpec>;
-  /** JSONata expression resolving to the source HTML string; defaults to
-   *  `_phase_last` (the prior op's value, e.g. a preceding op:fetch's HTML).
-   *  Engine-inline, parsed server-side; no peer involvement. */
-  from?: string;
-  /** `true` = extract from the LIVE page DOM via the extension peer (tab-bound):
-   *  `root` runs through the shared resolver (open-shadow + same-origin-iframe
-   *  piercing); per_item applies the same ExtractSpec semantics. Omitted =
-   *  engine-inline over `from`/`_phase_last` HTML (ADR 2026-07-22-op-extract-live). */
-  live?: boolean;
-  save?: string;
 }
+
+/** A read always needs both fields. Only starting or stopping the tab's
+ *  network capture can omit them. Omitting mode performs a read. */
+export type ExtractOp = {
+  op: "extract";
+  save?: string;
+} & (
+  | (ExtractReadFields & {
+    /** CEL expression yielding HTML (defaults to `_phase_last`), or
+     *  `"network"` to read responses captured after an earlier arm. */
+    from?: string;
+    /** Read the live tab's DOM through the extension. */
+    live?: boolean;
+    mode?: never;
+  })
+  | (ExtractReadFields & { from: "network"; mode: "read"; live?: false })
+  | (Partial<ExtractReadFields> & { from: "network"; mode: "arm" | "stop"; live?: false })
+);
 
 export interface CookiesOp {
   op: "cookies";

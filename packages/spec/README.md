@@ -1,41 +1,20 @@
 # @taprun/spec
 
-> Tap v2 plan format — public TypeScript types for `.tap.json` plans.
+> Public TypeScript types for Tap `.flow.json` files.
 
 ```bash
 npm install @taprun/spec
 ```
 
-Use this package to type-narrow or construct Tap v2 plans without
-depending on the proprietary [Tap CLI](https://taprun.dev). It's the
-public contract third-party tools build against.
+Use this package to construct flows or inspect their operations in TypeScript.
+The examples below track the source tree. Check the [changelog](CHANGELOG.md)
+for features still awaiting a package release.
 
-## v1.0 — schema break vs v0.x
+## Public API
 
-This is the v2 schema. v0.x targeted the legacy plan format (W3C
-Annotation envelope, 24-op union, op:exec body). v2 ships:
-
-- **13-op closed union** (was 24 ops) — `fetch`, `nav`, `wait`, `input`,
-  `extract`, `cookies`, `tap`, `if`, `foreach`, `parallel`, `eval`,
-  `tab`, `bookmark` (the last two are host ops — browser-harness
-  management, per ADR 2026-06-11).
-- **Plan discriminated union** — read variant vs write variant
-  (act + key required at the type level when act is non-empty).
-- **State-machine enums** — `Verdict` (4 arms) and `IntentState` (5 arms).
-- **CEL expressions** — `CelExpr` replaces JSONata for predicates.
-
-Migrate via the `tap migrate scan` CLI. Lockfiles on `^0.4.x`
-continue to resolve; new installs get v1.0.
-
-Full design: [ADR 2026-05-04-ecosystem-v2-launch](https://github.com/LeonTing1010/tap/blob/main/docs/adr/2026-05-04-ecosystem-v2-launch.md).
-
-## What's in scope (PUBLIC)
-
-- `Plan`, `ArgSpec`, `TapId`
-- `Op` (13-arm closed union) + every member interface
-  (`FetchOp`, `NavOp`, `WaitOp`, `InputOp`, `ExtractOp`, `CookiesOp`,
-  `TapOp`, `IfOp`, `ForeachOp`, `ParallelOp`, `EvalOp`, `TabOp`,
-  `BookmarkOp`)
+- `Flow`, `FlowIntent`, `ArgSpec`, `TapId`. Flows with an `act` phase require a `key`.
+- `Op` covers 18 operations. Narrow by `op` to inspect an individual operation.
+- `Target` and `TargetResolver` describe selectors and scoped lookups.
 - `OP_NAMES_V2`, `OpName`
 - `Verdict`, `VERDICT_VALUES` — doctor outcome enum
 - `IntentState`, `INTENT_STATES` — write-tap state machine
@@ -45,15 +24,44 @@ Full design: [ADR 2026-05-04-ecosystem-v2-launch](https://github.com/LeonTing101
 ## Usage
 
 ```ts
-import type { Plan, Op, Verdict } from "@taprun/spec";
-import { OP_NAMES_V2 } from "@taprun/spec";
+import type { Flow } from "@taprun/spec";
 
-const plan: Plan = {
+const flow: Flow = {
   id: { site: "example", name: "list" },
   observe: [{ op: "fetch", url: "https://api.example.com/items", save: "rows" }],
-  return: "$rows",
+  return: "observe.rows",
 };
 ```
+
+### Scoped targets and network capture
+
+Resolve the dialog before searching for the button inside it. Use
+`inViewport` with `topmost` when the button must be on screen and receive
+the click.
+
+```ts
+import type { Op, Target } from "@taprun/spec";
+
+const button: Target = {
+  role: "button", name: "Refresh", within: { role: "dialog" },
+  inViewport: true, topmost: true,
+};
+const operations: Op[] = [
+  { op: "extract", from: "network", mode: "arm" },
+  { op: "input", kind: "click", target: button },
+  { op: "wait", selector: ".results-ready" },
+  {
+    op: "extract", from: "network", mode: "read", root: "entries[*]",
+    per_item: { url: { attr: "url" } }, save: "requests",
+  },
+  { op: "extract", from: "network", mode: "stop" },
+];
+```
+
+Network capture requires the Chrome extension. Arm it in the same tab
+before the interaction. A read needs both `root` and `per_item`, including
+when `mode` is omitted. Verify the expected response before treating a
+captured request as evidence that the task succeeded.
 
 ## What's NOT in scope
 
@@ -68,6 +76,9 @@ between this package and the upstream is enforced by an architecture
 test in tap-core that runs in CI before every release.
 
 ## Versioning
+
+`v0.x` used the legacy plan format. Run `tap migrate scan` to check for
+flows that need migration.
 
 `v1.x` is the stable v2 schema. Field additions allowed in `v1.x`
 (default-`undefined` preserves older plans). Op-union additions or

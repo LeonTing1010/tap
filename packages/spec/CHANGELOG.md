@@ -1,5 +1,15 @@
 # @taprun/spec — Changelog
 
+## Unreleased
+
+- Import `Target`, `TargetResolver` and `ScreenshotOp` from the package root.
+  Use `within` to scope a lookup and `topmost` to check the hit target.
+- `ExtractOp` now describes network capture as a union. Existing HTML and DOM
+  read objects keep their shape. Check `mode` before using `root` and
+  `per_item` because network `arm` and `stop` may omit them.
+  Consumers that extended the previous interface can use an intersection
+  such as `type Labeled = ExtractOp & { label: string }`.
+
 ## 1.10.0 — 2026-08-01
 
 **Additive (backward-compatible).** Two optional op fields.
