@@ -1,50 +1,47 @@
 ---
-title: "Capture — Tap's first plane"
-description: "Capture is one of Tap's three primitive planes (Capture / Replay / Verify). Inputs: URL, trajectory, or intent. Output: a deterministic .tap.json plan. Includes forge, Tier 0/1/2/3 source ranking, the trajectory compiler, and the from-* adapters."
+title: "Capture a task with Taprun"
+description: "Inspect a URL, review a saved flow and run a working Hacker News example. Learn how to tell whether a flow was saved."
 permalink: /capture/
 layout: default
 ---
 
-# Capture
+[Taprun](/) · **Capture** · [Replay](/replay/) · [Verify](/verify/)
 
-> **One of Tap's three primitive planes.** Capture turns *URLs, trajectories, or intents* into deterministic `.tap.json` plans. The plan is the immutable artifact every other plane works on.
+# Turn a task into a reusable flow
 
-## What Capture is for
+Decide what you need back before you start. For this example, the task is to get a nonempty list of positive story IDs from the public Hacker News API. It needs no account, browser extension or model.
 
-Capture solves R1 (every conversion loses information) and A2 (LLMs are probabilistic). The plane's job is to *record once, faithfully*, so Replay never has to re-derive and Verify has a stable artifact to check.
+## Inspect the page
 
-## What lives in Capture
+With the [CLI installed](/install), run the following command. If you use Node.js without a global installation, replace `tap` with `npx -y @taprun/cli@latest`.
 
-| Tool | Source IRI | Input | Output |
-|---|---|---|---|
-| [`tap forge <url>`](/forge/) | `https://taprun.dev/forge` | live page | structurally-ranked plan |
-| [`@taprun/from-playwright`](/from-playwright/) | `https://taprun.dev/from-playwright` | Playwright `.ts/.js` | plan-v1 envelope |
-| [`@taprun/from-puppeteer`](/from-puppeteer/) | `https://taprun.dev/from-puppeteer` | Puppeteer `.ts/.js` | plan-v1 envelope |
-| [`@taprun/from-stagehand`](/from-stagehand/) | `https://taprun.dev/from-stagehand` | Stagehand `.ts/.js` | hybrid plan |
-| [`create-tap-script`](/create-tap-script/) | `https://taprun.dev/create-tap-script` | site/name + URL | starter plan |
-| trajectory compiler | (internal) | `browser-use` AgentHistoryList | plan |
+```sh
+tap capture https://hacker-news.firebaseio.com/v0/topstories.json
+```
 
-## Why Tier 0 lives in Capture
+This inspects the source. A successful inspection can return `"flow": null` and `"saved": false`. Supplying a name or intent to a URL survey still leaves the flow unsaved. There is nothing to replay yet.
 
-Capture ranks four source layers in descending trust:
+## Save the example
 
-1. **Layer 1 — JSON-LD / schema.org / Annotation / RDFa** (canonical, machine-emitted by the site)
-2. **Layer 2 — API JSON** (the network response the page itself fetches)
-3. **Layer 3 — Semantic HTML** (`<article>`, `<h1>`, `<address>` + ARIA roles)
-4. **Layer 4 — CSS / structural classes** (last resort)
+[Open the example flow](/examples/top-ids.flow.json) and review it. It makes one read request to the URL above, checks the response and returns the IDs. Save the JSON as `top-ids.flow.json` in the folder below. Create the folder if needed. Keep any existing flow with that name.
 
-When a Layer 1 or Layer 2 source carries the answer, Capture emits a deterministic plan with **zero LLM tokens spent on code generation**. This is "Tier 0" — the optimization pass that skips codegen when source allows. The 12-fact derivation is in [ADR 2026-04-26 — Three-Plane Refactor](https://github.com/LeonTing1010/tap/blob/main/core/docs/adr/2026-04-26-three-plane-refactor.md) (in core).
+- Windows users can paste `%USERPROFILE%\.tap\flows\hn` into File Explorer.
+- On macOS or Linux, use `~/.tap/flows/hn`.
 
-## Cross-plane composition
+If you use a custom Tap home, put the file in its `flows/hn` directory. Make sure the file name has no extra `.txt` extension.
 
-- **Heal** = `Verify ∘ Capture` — drift report from Verify becomes input to a new Capture pass.
-- **Refresh** = Capture with delta input (rebaseline from current page).
+## Check and replay
 
-Heal and Refresh are *workflows over the three planes*, not separate primitives.
+```sh
+tap show hn/top-ids
+tap verify hn/top-ids
+tap run hn/top-ids
+```
 
-## Related
+Check the URL in the saved definition. The read check should report `live`. A successful run should have `state` set to `committed`, `return.outcome` set to `ok`, and positive IDs in `return.data`. The actual list changes throughout the day. [Learn what each check proves](/verify/).
 
-- [Replay](/replay/) — the second plane (Plan + identity → rows)
-- [Verify](/verify/) — the third plane (Plan + rows → verdict)
-- [`plan-v1` reference](/spec/plan-v1/) — the format Capture produces
-- [`tap-v1` namespace](/ns/tap-v1/) — the JSON-LD vocabulary
+## Capture your own task
+
+For a task in Chrome, [connect the browser first](/install). Ask your agent to inspect the page, record a read-only example, review the draft with you and save the flow. Give it a way to reject a plausible but wrong result. For a monthly report, require the account and month to match and test an expired session. Confirm the save with `tap show` before [replaying](/replay/).
+
+Existing scripts can also provide a starting point. See the adapters for [Playwright](/from-playwright/), [Puppeteer](/from-puppeteer/) and [Stagehand](/from-stagehand/), the [starter generator](/create-tap-script/) and the [public format](/spec/plan-v1/).

@@ -126,6 +126,8 @@ hr::before { content: '◆ ◆ ◆'; position: absolute; left: 50%; top: -0.7em;
 </div>
 <ul>
 <li>Run <code>{{ site.data.cli.install.bridge_setup }}</code> in PowerShell. Open the Taprun extension, then run <code>{{ site.data.cli.install.bridge_verify }}</code>. All four checks should pass.</li>
+<li>Closing Chrome releases the bridge endpoint before the host exits. On the next connection a new host can take over.</li>
+<li>CLI help now explains that a URL inspection can finish with <code>saved: false</code>. Try the <a href="/capture/">read-only example</a> and <a href="/verify/">result checks</a>.</li>
 <li>Setup repairs an outdated registry entry even if the manifest file is already correct. The native host uses a local Windows named pipe and starts on demand.</li>
 <li>Chrome is supported on Windows x64, macOS and Linux. Native Linux Chromium and Brave also work. See the <a href="/install#windows">upgrade guide</a> and <a href="https://github.com/LeonTing1010/tap/issues/7">remaining browser requests</a>.</li>
 </ul>

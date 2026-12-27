@@ -407,16 +407,17 @@ robots: "index,follow"
 <span class="prompt">&gt; </span><span class="k">/reload-plugins</span></pre>
       <p style="font-size:12.5px; color: var(--text-dim); margin: 10px 0 6px;">Other hosts (or the terminal route) — auto-edits that host's config:</p>
 <pre><span class="prompt">$ </span><span class="k">{{ site.data.cli.install.embed }}</span>     <span class="cmt"># or: cursor | vscode | claude-desktop</span></pre>
-      <p style="font-size:12.5px; color: var(--text-dim); margin: 0;">For the <code>embed</code> route, quit and reopen your AI agent (it only re-reads MCP config on launch). After that you can ask it "run the github-stars tap" and it dispatches via MCP.</p>
+      <p style="font-size:12.5px; color: var(--text-dim); margin: 0;">For the <code>embed</code> route, quit and reopen your AI agent (it only re-reads MCP config on launch). Ask your agent to list saved flows before running one.</p>
     </div>
 
     <div class="step">
       <div class="step-num">3</div>
       <h2>Optional · Run taps from the terminal</h2>
       <div class="step-targets">scripts · cron · CI · no AI agent involved</div>
-      <p>Saved taps run directly from the shell. The extension is only invoked when a tap needs your authenticated browser session.</p>
-<pre><span class="prompt">$ </span><span class="k">npx -y @taprun/cli ls</span>                      <span class="cmt"># list saved taps</span>
-<span class="prompt">$ </span><span class="k">npx -y @taprun/cli run github/stars</span>       <span class="cmt"># execute one</span></pre>
+      <p>List your saved flows first. On a fresh install, follow the <a href="/capture/">Hacker News example</a> to save a read-only flow before running it.</p>
+<pre><span class="k">npx -y @taprun/cli list</span></pre>
+<pre><span class="k">npx -y @taprun/cli run hn/top-ids</span></pre>
+      <p>Check the returned story IDs. The <a href="/verify/">verification guide</a> explains how a connection check, a read check and a result check differ.</p>
     </div>
 
   </section>

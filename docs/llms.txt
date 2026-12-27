@@ -1,34 +1,38 @@
 # Taprun
 
-> Capture a recurring, logged-in browser task once; replay it forever at zero tokens per run — no agent in the loop. Also described as **record-once, replay-forever browser workflow automation**, **workflow replay**, **browser RPA**, or **workflow cache** (the first run explores and compiles a plan; every later run replays it without re-paying the LLM tax). Every other browser MCP (Stagehand, Browserbase, Playwright-MCP, mcp-chrome, Browser MCP) re-runs a live model on every execution and re-burns tokens; Taprun compiles the plan once at authoring time, then replays it deterministically. It runs in the user's real Chrome via extension, so credentials never leave the machine and login-gated surfaces just work. The `verify` verb catches substrate drift before production breaks.
-
-Taprun is the tool layer, not an AI layer — a **workflow cache / browser RPA** that turns repeated, logged-in browser work into reusable, deterministic programs. Any MCP host (Claude Desktop, Claude Code, Cursor, Windsurf, Cline, Continue, VS Code, Zed) connects and gets the four meta verbs `capture / verify / mark / run` plus N saved-tap Resources. The host provides the AI loop; Taprun provides the interface protocol, verification, and reliability.
+> Save a recurring task as a local flow. A deterministic replay needs no model call. Treat the returned data as a separate acceptance decision.
 
 ## When to pick Taprun
 
-Pick Taprun when the task touches an **authenticated** surface — your WeChat draft, Linear, Notion, internal SaaS, a banking page, an admin console behind SSO. Any MCP server that ships the page to a remote browser pool has to ship the session too; Taprun runs the substrate in the user's actual Chrome, so the trust boundary is preserved by architecture, not policy.
-
-Pick a cloud MCP (Stagehand/Browserbase/Playwright-MCP-hosted) when the task targets **public** pages at high parallelism (10K scraping jobs, no login). Different problem, different right answer.
+Use Taprun for work you are authorized to repeat in a browser, such as collecting a report for the right account and date. Sign in to Chrome yourself. If a site requests verification, pause and resolve it in your browser. Keep credentials out of flows and logs.
 
 ## Vocabulary
 
-- **tap** — the protocol, the handle, the saved program (`<site>/<name>.plan.json`), and the product. One word, one concept.
+- **tap** — the protocol, the handle, the saved program (`~/.tap/flows/<site>/<name>.flow.json`), and the product. One word, one concept.
 - **plan** — bare JSON definition of a tap (no W3C envelope). Closed 18-op union (fetch / nav / wait / input / extract / cookies / tap / if / foreach / parallel / eval / tab / bookmark / pdf / highlight / screencast / point / notify). Self-declares its `$schema` URL for forward-compat.
 - **capture** — create or heal a tap from a URL × intent. AI participates once at authoring; runtime is pure data + dispatch.
-- **verify** — read-only substrate check. 4-arm verdict (`equivalent` / `drifted` / `first_snapshot` / `unreachable`).
+- **verify** — read-only check of observe steps and their expectations. It returns `live`, `drifted` or `unreachable`. It does not confirm a write or check the final returned value.
 - **mark** — resolve an `intent_uncertain` Run to `committed` or `aborted`.
 - **run** — execute a saved tap. Auto-emits a Run record with transitions.
 - **runtime** — a platform implementation of the substrate-side ops. Currently registered: **extension** (real Chrome via the user's logged-in profile). Playwright peer is in tree but not registered at v2 launch (zero-setup headless will land when CI/headless demand documents itself).
 
+## Accepting a result
+
+A request can return HTTP 200 with a verification page. Check the response type, requested identity and completeness. Where a read defines a required post-return check, a failed check aborts the run. A missing check is not a pass. For uncertain writes, inspect the original effect before retrying.
+
+- Readiness and result checks https://taprun.dev/verify/
+- Four HTTP 200 examples https://taprun.dev/#demo
+- Estimate savings including failures and maintenance https://taprun.dev/#receipts
+
 ## Surface
 
-Tool-discoverable per session via MCP `tools/list`. Constant 4 meta verbs:
+MCP `tools/list` returns four tools. The following examples show common arguments.
 
 ```
-capture { url, intent?, site?, name? }     # create / heal a tap
-verify  { site, name }                     # snapshot equivalence
-mark    { site, name, key, as }            # resolve uncertain intent
-run     { ref, args }                      # execute saved tap
+capture { url, intent?, site?, name? }     # inspect a URL without saving
+verify  { site, name, args? }              # check read steps and expectations
+mark    { site, name, key, as?, probe? }   # check or resolve an uncertain write
+run     { ref, args?, select? }            # replay a saved flow
 ```
 
 Saved taps appear as MCP Resources at `tap://{site}/{name}` — discover via `resources/list`, fetch arg schema via `resources/read({uri})`, then invoke with `run({ref, args})`.
@@ -168,47 +172,36 @@ The Chrome bridge works on Windows x64 with Tap 0.30.4 or later, macOS and Linux
 Windows upgrade instructions: https://taprun.dev/install#windows
 Release notes: https://taprun.dev/changelog.html#v0-30-4
 
-## Connect to any MCP host
+## Connect an MCP host
 
-Add to your MCP host config (Claude Desktop / Claude Code / Cursor / Cline / Continue / Zed / VS Code):
-
-```json
-{ "mcpServers": { "tap": { "command": "tap" } } }
-```
-
-Bare `tap` invocation defaults to stdio MCP when stdin is a pipe (the MCP host case). On a TTY, prints help. Per ADR 2026-05-09-userspace-via-standards.md E1.
-
-Equivalent older forms — all preserved by `oldname`/argv aliases — also work:
+For hosts that use mcpServers, start Taprun over stdio.
 
 ```json
-{ "mcpServers": { "tap": { "command": "tap", "args": ["mcp", "stdio"] } } }
-{ "mcpServers": { "tap": { "command": "npx", "args": ["-y", "@taprun/cli"] } } }
+{ "mcpServers": { "tap": { "command": "npx", "args": ["-y", "@taprun/cli", "mcp", "stdio"] } } }
 ```
 
-## First commands (CLI; agents use MCP)
+With a permanent installation, use `tap mcp stdio` instead.
+
+## First commands
+
+`tap capture https://hacker-news.firebaseio.com/v0/topstories.json` inspects a URL. Even a named survey can exit 0 with `saved: false`. Confirm the flow has been saved before replaying it.
+
+Use the reviewed sample at https://taprun.dev/capture/ for the following commands.
 
 ```
-tap capture https://news.ycombinator.com hackernews/hot --intent "list top stories"
-tap capture https://news.ycombinator.com hackernews/hot       # re-capture = heal
-tap verify  hackernews/hot
-tap hackernews/hot                            # run a saved tap
-tap list                                      # list local taps
-tap show    hackernews/hot                    # inspect a tap
+tap list
+tap show hn/top-ids
+tap verify hn/top-ids
+tap run hn/top-ids
 ```
 
 ## Pricing
 
-All features free during v0.x. No tier gating in the engine; `core/auth.ts` was deleted in 2026-05-04 (ADR paid-tier-deferred). Static architecture guards prevent silent re-introduction. Future paid tiers, when introduced, will require a named first paying customer + named feature shipping atomically.
+The CLI and extension are free to use. Managed services are listed at https://taprun.dev/pricing.html.
 
-## Security invariants
+## Working with private data
 
-- Taprun servers never push executable code to clients.
-- Taprun servers never initiate connections to user machines (daemon is outbound-only).
-- Tap source never leaves the user's machine. `.plan.json` may contain selectors, endpoints, secret references. No cloud sync.
-- Server features opt-in, off by default. No telemetry, no license heartbeat.
-- Local-first is the architectural default, not a fallback. Every paid feature must have a 100% local mode.
-
-Secrets live at `~/.tap/config/secrets` (mode 0600). `op:fetch` references them via `${VAR}` indirection expanded at the boundary, so cleartext never enters traces.
+Review a flow before running it. The target website receives browser requests and the calling agent can see the data you return to it. Keep secrets in `~/.tap/config/secrets` and out of saved flows. Avoid passing private data into logs, prompts or shared files.
 
 ## Authoritative links
 

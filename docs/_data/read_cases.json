@@ -1,0 +1,46 @@
+[
+  {
+    "target": "A",
+    "http": 200,
+    "code": 0,
+    "wrote_file": true,
+    "state": "committed",
+    "outcome": "ok",
+    "gate": "passed",
+    "label": "Complete article",
+    "reason": "The ID and character count matched. The article said “please verify”, which was legitimate text in this case."
+  },
+  {
+    "target": "B",
+    "http": 200,
+    "code": 1,
+    "wrote_file": false,
+    "state": "aborted",
+    "outcome": "blocked",
+    "gate": "failed",
+    "label": "Verification page",
+    "reason": "The server returned a challenge instead of the requested article. The flow identified it as blocked and stopped the export."
+  },
+  {
+    "target": "C",
+    "http": 200,
+    "code": 1,
+    "wrote_file": false,
+    "state": "aborted",
+    "outcome": "ok",
+    "gate": "failed",
+    "label": "Wrong article",
+    "reason": "The request was for article C. The response carried the ID of article A, so the identity check failed."
+  },
+  {
+    "target": "D",
+    "http": 200,
+    "code": 1,
+    "wrote_file": false,
+    "state": "aborted",
+    "outcome": "ok",
+    "gate": "failed",
+    "label": "Incomplete text",
+    "reason": "The article declared five characters but returned only four. The check caught the missing character."
+  }
+]

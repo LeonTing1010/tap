@@ -1,62 +1,46 @@
 ---
-title: "Verify — Tap's third plane"
-description: "Verify is one of Tap's three primitive planes (Capture / Replay / Verify). Inputs: a plan plus the rows it produced. Output: a verdict + drift report. Verify is what catches silent rot — when a scraper still 'works' but the data is wrong."
+title: "Verify a Taprun flow and check its result"
+description: "Learn what tap verify checks, how to reject an HTTP 200 challenge page, and how to confirm a write before retrying."
 permalink: /verify/
 layout: default
 ---
 
-# Verify
+[Taprun](/) · [Capture](/capture/) · [Replay](/replay/) · **Verify**
 
-> **One of Tap's three primitive planes.** Verify takes a plan and the rows it produced and answers: *is this still right?* Without Verify, Replay is just a compiler that quietly emits the wrong answer when the world changes.
+# Did the task succeed?
 
-## What Verify is for
+A connection test tells you whether Chrome can talk to Taprun. A read check tells you which steps still work. To decide whether a report is ready to send, also check its account, date range and contents.
 
-Verify solves T3 (a system can't detect its own staleness) and D3 (rules evolve), and enforces eternal-principle 1 (correctness must not depend on any single entity). Replay alone is not enough — Replay only knows what its plan says, and the plan can become quietly wrong.
+## 1. Check the environment
 
-The framing in [ADR 2026-04-26 — Three-Plane Refactor](https://github.com/LeonTing1010/tap/blob/main/core/docs/adr/2026-04-26-three-plane-refactor.md):
+For a Chrome flow, open the intended profile and check the signed-in account. Run `tap embed --verify` to check the executable, native host registration, extension and connection. A passing bridge check says nothing about access to a particular site. See the [setup guide](/install) or [Windows upgrades](/install#windows).
 
-> *Tap is a differential-testing-equipped compiler for stateful external systems whose outputs decay over time.*
+## 2. Find the first failing read
 
-Verify is the "differential-testing-equipped" half of that sentence.
+Run `tap verify hn/top-ids` for a saved flow named `hn/top-ids`. This checks the observe steps and their expectations. It skips the action and confirmation phases. The CLI can also report an error before a check starts, for example if the flow does not exist.
 
-## What lives in Verify
+{% for verdict in site.data.cli.verdicts %}
+- **`{{ verdict.name }}`** — {{ verdict.desc }}
+{% endfor %}
 
-| Tool | Source IRI | Role |
-|---|---|---|
-| [`tap verify [<site>/<name>]`](/verify/) | `https://taprun.dev/verify` | 4-layer cross-validation against the live page |
-| `V` (verifier) | (internal) | strict pass/fail against an authoritative source (fetch-json / fetch-json-2step / fetch-atom) |
-| `fingerprint` | (internal) | site-shape baseline; flags STALE state on diff |
-| `heal-cache` | (internal) | site-scoped cache of `{old_fragment, new_fragment}` patches replayed at 0 LLM tokens |
-| `schedule` / `watch` | (internal) | continuous monitoring; fires Verify on a cadence |
+If only one field changes, inspect that step and its expectation first. Keep examples that used to work so a fix for one input can be checked against the others.
 
-## The 4-layer cross-validation
+## 3. Require the right result
 
-[`tap verify`](/verify/) runs the plan output against four independent sources in descending trust:
+In a [local test with four HTTP 200 responses](/#demo), the task was to save the complete text of the requested article. The flow checked the response kind, the article ID, and the text length against the declared character count.
 
-1. **JSON-LD / schema.org / Annotation / RDFa** — canonical machine-emitted data
-2. **API JSON** — the network response the page itself fetches
-3. **Semantic HTML** — `<article>`, `<h1>`, `<address>`, ARIA roles
-4. **CSS / structural classes** — last resort
+- The requested article contained the words “please verify”. It passed because the content and ID were correct.
+- A verification page was classified as `blocked`. A required check prevented the file from being written.
+- A different article and a truncated article both looked like normal content. Each failed the required check.
 
-When higher-trust layers disagree with the layer the plan currently uses, Verify emits a `tap:DriftReport` annotation. The drift report is itself a W3C Annotation envelope that any tool can consume.
+The distinction matters when you automate exports. A read with no required check can finish with a `committed` run and a `blocked` result. A missing check gives you no proof of correctness. Decide what the next step is allowed to consume before you schedule a replay.
 
-## The lifecycle Verify owns
+## 4. Check a write before retrying
 
-| State | `tap.health` | fingerprint | Verify action |
-|---|---|---|---|
-| HEALTHY | PASS | match | none |
-| BROKEN | FAIL | any | **heal** (= `Verify ∘ Capture`) |
-| STALE | PASS | diff | **refresh** (= Capture with delta input) |
+If a write ends in `uncertain`, the destination may already have changed. Inspect the original record using an order number, document ID or another unique reference. If the flow provides a probe, use `tap mark <site>/<name> <key> --probe` to check the original effect. Leave it uncertain while the evidence is inconclusive. Repeating a write can create a duplicate.
 
-Heal and refresh are *workflows over the three planes*, not separate primitives.
+## 5. Recheck after a change
 
-## Why competitors can't bolt this on
+Keep a known good result, a wrong result and a blocked response. Replay the read cases with the same inputs after a fix. Check the accepted output and confirm that rejected cases produced no file or follow-up action. Test a write with an isolated test account and an independent way to read back the effect.
 
-Layer 1 / Layer 2 sources have to be **captured at compile time**. Cloud-first browser SDKs (Stagehand+Browserbase, Apify, Browserless) call the LLM at runtime against whatever the page currently shows — they have no captured baseline to verify against. Information-theoretically, they can detect that the LLM-extracted output *changed*; they cannot detect that the output *became wrong*. Detail in [/compare/stagehand/](/compare/stagehand/).
-
-## Related
-
-- [Capture](/capture/) — the first plane (the source of the plans Verify checks)
-- [Replay](/replay/) — the second plane (the executor whose output Verify validates)
-- [`plan-v1` reference](/spec/plan-v1/) — the plan format Verify operates on
-- [`tap-v1` namespace](/ns/tap-v1/) — including `tap:DriftReport`, `tap:layerDisagreement`, `tap:suggestions`
+Over time, count verified results, failed attempts, manual reviews and time spent repairing the flow. Use the [cost calculator](/#receipts) to estimate whether continuing to automate saves work.

@@ -332,8 +332,8 @@ footer.colophon .ornament { color: var(--signal-dim); letter-spacing: 0.6em; }
     {% assign p_intent = page.intent | default: "read" %}
     <span class="badge intent">{% if p_intent == "write" %}modifies data (write){% else %}read-only{% endif %}</span>
     {% if page.layer_source %}<span class="badge layer">source: {{ page.layer_source }}</span>{% endif %}
-    {% if page.verify_verdict == "healthy" or page.verify_verdict == "equivalent" %}<span class="badge doctor-ok"><span class="dot"></span>verify: equivalent{% if page.verify_checked %} · {{ page.verify_checked }}{% endif %}</span>{% endif %}
-    {% if page.verify_verdict == "stale" or page.verify_verdict == "first_snapshot" %}<span class="badge doctor-stale"><span class="dot"></span>verify: first_snapshot{% if page.verify_checked %} · {{ page.verify_checked }}{% endif %}</span>{% endif %}
+    {% if page.verify_verdict == "live" %}<span class="badge doctor-ok"><span class="dot"></span>verify: live{% if page.verify_checked %} · {{ page.verify_checked }}{% endif %}</span>{% endif %}
+    {% if page.verify_verdict == "stale" or page.verify_verdict == "first_snapshot" or page.verify_verdict == "healthy" or page.verify_verdict == "equivalent" %}<span class="badge doctor-stale"><span class="dot"></span>Historical check · recheck before use{% if page.verify_checked %} · {{ page.verify_checked }}{% endif %}</span>{% endif %}
     {% if page.verify_verdict == "broken" or page.verify_verdict == "drifted" %}<span class="badge doctor-broken"><span class="dot"></span>verify: drifted{% if page.verify_checked %} · {{ page.verify_checked }}{% endif %}</span>{% endif %}
     {% if page.verify_verdict == "unreachable" %}<span class="badge doctor-broken"><span class="dot"></span>verify: unreachable{% if page.verify_checked %} · {{ page.verify_checked }}{% endif %}</span>{% endif %}
   </div>

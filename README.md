@@ -41,7 +41,7 @@ Works with Claude Code, CodeBuddy, Cursor, Cline, Windsurf, and any MCP host —
 ```
 Capture: AI inspects the site → compiles a .flow.json program     (one-time cost)
 Run:     The program executes instantly, same result every time   ($0, zero AI)
-Verify:  tap verify checks the snapshot equivalence predicate     (catches drift)
+Verify:  tap verify checks the read steps and expectations     (live / drifted / unreachable)
 Repair:  re-run capture against the same site/name; the next      (only when needed)
          verify rebaselines after human review
 ```
@@ -52,7 +52,7 @@ Repair:  re-run capture against the same site/name; the next      (only when nee
 |--|-----|-------------------|---------------------|
 | **AI cost per run** | $0 (compile once) | Tokens every run | Free |
 | **Accuracy** | Deterministic | Varies per run | Deterministic |
-| **Silent failure detection** | Per-tap CEL `snapshot_equivalent` predicate + 4-arm verdict | None | None |
+| **Silent failure detection** | Step expectations and required result checks | None | None |
 | **Breakage diagnostics** | `tap verify` — exact diff of what changed | None | Manual spot checks |
 | **Detection risk** | Low (real browser sessions) | High | High |
 | **Runtimes** | 2 (Chrome extension + Playwright) | 1 | 1 |
@@ -127,34 +127,21 @@ tap github/trending-no-api
 
 `"state": "committed"` plus today's trending repos at zero tokens = your install works **and** the claim holds.
 
-### 3. Forge your own
+### 3. Inspect a URL, save a flow and replay it
 
-```bash
-tap capture https://news.ycombinator.com hn/front --intent "front-page stories with points"
-tap hn/front        # replay forever, $0
+```sh
+tap capture https://hacker-news.firebaseio.com/v0/topstories.json
 ```
 
-Or just ask your AI agent:
+A URL survey can return `saved: false` even with a name. Follow the [tutorial](https://taprun.dev/capture/) to review and save the [read-only example](docs/examples/top-ids.flow.json) before you run these commands.
 
-```
-You:   What's trending on GitHub today?
-Agent: Here are today's top repos — React compiler hit 734 stars...
-
-You:   Capture a tap for Douban top 250 movies
-Agent: Done. Run `tap douban/top250` anytime — $0 per run.
+```sh
+tap show hn/top-ids
+tap verify hn/top-ids
+tap run hn/top-ids
 ```
 
-### Optional: Drive the binary from your own code (TypeScript / Python)
-
-Skip MCP — call the `tap` binary from your own loop:
-
-```bash
-tap capture <url> hackernews/top --intent "front-page top stories"
-tap hackernews/top --args '{}'    # JSON-on-stdout, exit 0 on success
-tap verify hackernews/top         # 3-arm verdict (live / drifted / unreachable)
-```
-
-The CLI emits `ToolResult<T>` envelopes as JSON — same shape the MCP surface returns — so any language with a subprocess library can drive it. See `tap --help` for the full verb list.
+Check that `return.outcome` is `ok` and `return.data` contains a nonempty list of positive IDs.
 
 ### Have an existing Playwright / Puppeteer / Stagehand script?
 
@@ -195,35 +182,7 @@ tap xiaohongshu/publish --title "My Note" --images photo.jpg
 tap zhihu/publish --title "My Article" --content "..."
 ```
 
-**Watch** — Monitor changes
-
-```bash
-tap verify github/trending        # spot drift; schedule via cron / launchd
-```
-
-**Compose** — Chain like Unix pipes
-
-```bash
-tap github/trending | tap filter --field stars --gt 500 | tap table
-```
-
-**Forge** — Create new automations with AI
-
-```bash
-tap capture https://news.ycombinator.com hackernews/hot --intent "top stories"   # API detected — compiled without AI
-tap capture https://example.com mysite/home --intent "..."                       # BYOK Claude / GPT for the long tail
-```
-
-Bring your own model — works with Claude, OpenAI, DeepSeek, or any
-OpenAI-compatible endpoint including **local Ollama / LM Studio** for
-fully offline forge:
-
-```bash
-tap config set ai.baseUrl http://localhost:11434/v1
-tap config set ai.key ollama
-tap config set ai.model llama3.1
-tap capture https://arxiv.org/list/cs.AI/recent arxiv/recent --intent "recent papers"  # 0 bytes leave your machine
-```
+**Verify and maintain** — Use `tap verify <site>/<name>` to check read steps. Test the final result separately and rerun known good and bad examples after repairs. See [the verification guide](https://taprun.dev/verify/).
 
 ## How It Works
 
@@ -255,7 +214,7 @@ npx -y @taprun/cli github/trending-no-api
 You get the exact verification the nightly CI gets — deterministic replay, same result. The 140-skill v1 catalog is preserved untouched on the [`v1-archive`](https://github.com/LeonTing1010/tap-skills/tree/v1-archive) branch; pre-built catalogs only rot, so plans are forged on demand with `capture` instead.
 
 ```bash
-tap verify <site>/<name>   # Snapshot equivalence — catches silent failures before your data goes stale
+tap verify <site>/<name>   # Read-only check of the observe steps
 tap list                   # See everything available
 tap show <site>/<name>     # Print the saved tap's plan as JSON
 ```
@@ -292,7 +251,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
 - [x] 2 runtimes — Chrome extension + Playwright (headless / CI)
 - [x] Unix pipes — `tap A | tap B`
 - [x] Watch mode — monitor changes over time
-- [x] Verify — `tap verify` snapshot-equivalence check with a 4-arm drift verdict (equivalent / drifted / first_snapshot / unreachable)
+- [x] [Check a flow](https://taprun.dev/verify/) with `tap verify` (live / drifted / unreachable). Validate the returned data separately.
 - [x] Single-command MCP server — `tap mcp stdio` (or `tap mcp http`) for any MCP host
 - [ ] Android runtime
 - [ ] iOS runtime

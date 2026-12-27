@@ -57,25 +57,18 @@ Runs in the user's real Chrome (login sessions available) or headless
 Playwright. 70+ pre-built taps via tap-skills — plus forge your own
 from any URL in seconds.
 
-What makes Tap different from runtime-AI browsers (Claude for Chrome,
-Atlas, browser-use): Tap separates authoring from execution. The agent
-pays tokens once to capture; production runs are pure code. Per-tap
-CEL `snapshot_equivalent` predicates catch silent drift the moment a
-site changes — not three days later when your pipeline is already
-pumping garbage into a database.
+An agent can help author a flow. Saved flows run without a model call.
+Verify the read steps and add checks for the final data you need.
 
-Three meta verbs + N saved-tap projections:
-  • capture           — create a tap from URL × intent
-  • verify            — read-only substrate check; 4-arm verdict
-                        (equivalent / drifted / first_snapshot / unreachable)
-  • mark              — resolve uncertain intent → committed / aborted
-  • <site>.<name>     — every saved tap auto-projects as an MCP tool
+Four MCP tools
+  • capture           — create a flow from the requested task
+  • run               — execute a saved flow
+  • verify            — check read steps (live / drifted / unreachable)
+  • mark              — resolve an uncertain write after checking its effect
 
-Local-first architecture: taps live in ~/.tap/flows/, the binary is a
-single zero-dependency Deno compile, and nothing leaves your machine
-except license validation. Free tier covers all meta verbs and
-saved-tap execution; pricing tiers cap saved-plan count (3 / 5 / 20)
-via core/auth.ts:gateCaptureSave.
+Flows live under ~/.tap/flows/. Use the Chrome extension on Windows
+x64, macOS or Linux for browser tasks. Review what each flow sends
+to the target website and returns to your agent.
 
 Install:  npx -y @taprun/cli mcp stdio
 Homepage: https://taprun.dev
@@ -134,8 +127,8 @@ data goes wrong downstream.
 
 **What Tap does.** Forge once, run forever. The agent inspects the page,
 compiles a deterministic program (a "skill"), and every subsequent call
-replays that program with zero AI at execution time. `tap verify` checks each
-replay for snapshot equivalence, flagging drift the moment a site changes.
+replays that program with zero AI at execution time. `tap verify` checks the read
+steps and their expectations without invoking the write phase.
 
 ### Quick start
 
@@ -159,7 +152,7 @@ npx -y @taprun/cli embed claude-code   # or: codebuddy | cursor | vscode | claud
 |--------|------------------------------------------------------|
 | Forge  | AI inspects site → compiles skill (one-time cost)    |
 | Run    | Skill executes instantly, same result every time     |
-| Verify | tap verify — snapshot-equivalence check, 4-arm drift verdict |
+| Verify | tap verify checks the observe steps and their expectations |
 
 ### Why agents choose Tap
 
@@ -193,10 +186,10 @@ sees. Keep them ≤160 chars each for Glama display truncation.
 
 | Tool             | Description (Glama-tuned) |
 |------------------|---------------------------|
-| `capture`        | Create a tap from URL × intent. With site+name, persists to `~/.tap/flows/`. Re-call to heal drifted. |
-| `verify`         | Read-only substrate check. 4-arm verdict: equivalent / drifted / first_snapshot / unreachable. |
+| `capture`        | Inspect a URL or record a live session. A URL survey alone saves no flow. |
+| `verify`         | Check read steps. Returns live, drifted or unreachable. |
 | `mark`           | Resolve an `intent_uncertain` record → committed or aborted. Use after observing the side effect. |
-| `<site>.<name>`  | Every saved tap auto-projects as an MCP tool (e.g. `github.trending`). Args follow the plan's schema. |
+| `run`            | Run a saved flow using its reference and arguments. |
 
 ---
 
@@ -206,7 +199,7 @@ Upload, in this order:
 
 1. `docs/social-preview.png` — brand card
 2. A terminal screenshot showing `tap verify` flagging a drifted tap (generate via any broken demo tap)
-3. A Claude Code conversation using the `github.trending` saved-tap projection (real screenshot from `~/Documents/tap/extension/showcase/`)
+3. A Claude Code conversation using the `run` tool on a reviewed flow (real screenshot from `~/Documents/tap/extension/showcase/`)
 
 Missing screenshots are the #1 ranking penalty on Glama — add at least 2.
 

@@ -41,32 +41,36 @@ verbs:
   capture:
     name: "capture"
     cli: "tap capture"
-    desc: "Create a tap from a URL × intent. Auto-detects JSON APIs / RSS / JSON-LD / OpenGraph / generic HTML lists. With site+name, persists to ~/.tap/plans/. Re-call to heal drifted."
-    one_liner: "Compile a URL × intent into a deterministic Plan."
+    desc: "Inspect a URL or record operations in a live session. A URL survey alone saves no flow."
+    one_liner: "Inspect a source and author a reusable flow."
   verify:
     name: "verify"
     cli: "tap verify"
-    desc: "Read-only substrate check. 4-arm verdict ∈ {equivalent, drifted, first_snapshot, unreachable} via per-tap CEL snapshot_equivalent predicate. Does NOT execute act phase."
-    one_liner: "Snapshot-equivalence drift detection."
+    desc: "Check observe steps and their expectations without running write actions. Returns live, drifted or unreachable."
+    one_liner: "Check the steps that read from the site."
   mark:
     name: "mark"
     cli: "tap mark"
     desc: "Resolve an intent_uncertain record → committed | aborted. Use after observing the actual side-effect status."
     one_liner: "Close out an uncertain intent."
 
-# ─── Verdict enum (4-arm closed) ────────────────────────────────────────
+# ─── Outcomes of the read-only verify command ──────────────────────────
 verdicts:
-  - { name: equivalent,    desc: "predicate returned true; today's snapshot matches the baseline" }
-  - { name: drifted,       desc: "predicate returned false; substrate state changed in a way the predicate cares about" }
-  - { name: first_snapshot, desc: "first run on this tap; baseline established, no comparison possible" }
-  - { name: unreachable,   desc: "substrate could not produce a snapshot (network error, page gone, runtime mismatch)" }
+  - name: live
+    title: The read steps worked.
+    desc: The observe steps and their expectations passed. Check the returned data against the task before accepting it.
+  - name: drifted
+    title: A step failed.
+    desc: Look at the first failed step. A changed response, HTTP error or unmet expectation can explain the failure.
+  - name: unreachable
+    title: The site could not be reached.
+    desc: Check connectivity, DNS and timeouts. Recheck the same input after access returns.
 
-# ─── Closed 11-op union ─────────────────────────────────────────────────
-op_count: 11
+op_count: 18
 ops:
-  substrate: ["fetch", "nav", "wait", "input", "extract", "cookies", "tap"]   # 7 routed via peers
-  control: ["if", "foreach", "parallel"]                                       # 3 engine-inline
-  escape: ["eval"]                                                              # 1 typed-eval
+  substrate: ["fetch", "nav", "wait", "input", "extract", "cookies", "tap", "tab", "bookmark", "pdf", "notify", "ax", "host", "screenshot"]
+  control: ["if", "foreach", "parallel"]
+  escape: ["eval"]
 
 # ─── MCP transport invocation ────────────────────────────────────────────
 mcp:
@@ -116,8 +120,7 @@ counts:
 
 # ─── Storage layout (for "where do plans live?" questions) ──────────────
 storage:
-  plans:    "~/.tap/plans/<site>/<name>.plan.json"
+  plans:    "~/.tap/flows/<site>/<name>.flow.json"
   intents:  "~/.tap/intents/"
-  snapshots: "~/.tap/snapshots/"
-  secrets:  "~/.tap/secrets"
+  secrets:  "~/.tap/config/secrets"
   license:  "~/.tap/license"

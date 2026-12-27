@@ -64,3 +64,27 @@ test('the website uses the Windows release smoke command and a separate connecti
   }
   assert.ok(read('docs/install.html').includes('id="windows"'))
 })
+
+test('the checked read example and HTTP 200 outcomes agree with the tutorial', () => {
+  const read = path => readFileSync(join(root, 'docs', path), 'utf8')
+  const rows = JSON.parse(read('_data/read_cases.json'))
+  assert.deepEqual(rows.map(r => [r.http, r.outcome, r.gate, r.state, r.wrote_file, r.code]), [
+    [200, 'ok', 'passed', 'committed', true, 0],
+    [200, 'blocked', 'failed', 'aborted', false, 1],
+    [200, 'ok', 'failed', 'aborted', false, 1],
+    [200, 'ok', 'failed', 'aborted', false, 1],
+  ])
+  const flow = JSON.parse(read('examples/top-ids.flow.json'))
+  const ref = flow.id.site + '/' + flow.id.name
+  assert.equal(flow.act, undefined)
+  assert.ok(flow.must.some(c => c.moment === 'post_return'))
+  const guide = read('capture/index.md')
+  assert.ok(guide.includes(flow.observe[0].url))
+  assert.ok(guide.includes('"saved": false'))
+  for (const file of ['capture/index.md', 'replay/index.md', 'llms.txt']) {
+    for (const verb of ['show', 'verify', 'run']) assert.ok(read(file).includes(`tap ${verb} ${ref}`))
+  }
+  for (const file of ['index.html', 'verify/index.md', 'llms.txt']) {
+    assert.doesNotMatch(read(file), /first_snapshot|snapshot_equivalent|snapshot equivalence/i)
+  }
+})

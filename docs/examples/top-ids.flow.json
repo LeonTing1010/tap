@@ -1,0 +1,23 @@
+{
+  "id": {
+    "site": "hn",
+    "name": "top-ids"
+  },
+  "description": "Read the current top story IDs from the public Hacker News API",
+  "observe": [
+    {
+      "op": "fetch",
+      "url": "https://hacker-news.firebaseio.com/v0/topstories.json",
+      "format": "json",
+      "save": "ids",
+      "expect": "size(result) > 0"
+    }
+  ],
+  "return": "{\"outcome\": dyn(size(observe.ids) > 0 ? \"ok\" : \"empty\"), \"reason\": dyn(size(observe.ids) > 0 ? \"\" : \"no story IDs\"), \"data\": dyn(observe.ids)}",
+  "must": [
+    {
+      "moment": "post_return",
+      "holds": "result.outcome == \"ok\" && size(result.data) > 0 && result.data.all(id, id > 0)"
+    }
+  ]
+}

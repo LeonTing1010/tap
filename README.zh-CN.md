@@ -37,7 +37,7 @@
 ```
 捕获：  AI 分析网站 → 编译成 .flow.json 程序        （一次性成本）
 执行：  程序即时运行，每次结果完全一致              ($0，零 AI）
-验证：  tap verify 检查快照等价断言                 （捕获漂移）
+验证    tap verify 检查读取步骤和预期条件           （live / drifted / unreachable）
 修复：  对同一 site/name 重新执行 capture；         （仅在需要时）
         人工 review 后下一次 verify 重建基线
 ```
@@ -48,7 +48,7 @@
 |--|-----|-----------------|----------|
 | **每次运行 AI 成本** | $0（编译一次） | 每次消耗 token | 免费 |
 | **准确性** | 确定性 | 每次不同 | 确定性 |
-| **静默故障检测** | 每个 tap 的 CEL `snapshot_equivalent` 断言 + 四态裁定 | 无 | 无 |
+| **静默故障检测** | 操作级预期与结果校验 | 无 | 无 |
 | **故障诊断** | `tap verify` — 精确 diff 出变了什么 | 无 | 手动抽查 |
 | **检测风险** | 低（真实浏览器会话） | 高 | 高 |
 | **运行时** | 2（Chrome 扩展 + Playwright） | 1 | 1 |
@@ -123,34 +123,21 @@ tap github/trending-no-api
 
 看到 `"state": "committed"` 和今天的 trending 仓库列表（零 token）= 安装成功**且**判断成立。
 
-### 3. 锻造你自己的 tap
+### 3. 检查来源，保存流程，再执行
 
-```bash
-tap capture https://news.ycombinator.com hn/front --intent "首页热帖标题和分数"
-tap hn/front        # 永久重放，$0
+```sh
+tap capture https://hacker-news.firebaseio.com/v0/topstories.json
 ```
 
-或者直接让你的 AI Agent 来：
+这个命令检查数据源。即使提供名称，`saved: false` 也表示尚未保存。请按[示例教程](https://taprun.dev/capture/)检查并保存[只读流程](docs/examples/top-ids.flow.json)，再执行下面的命令。
 
-```
-你：   今天 GitHub 上什么在热榜？
-Agent: 这是今天的热门仓库 —— React compiler 涨了 734 star...
-
-你：   给豆瓣电影 Top 250 建一个 tap
-Agent: 搞定。以后随时跑 `tap douban/top250` —— 每次 $0。
+```sh
+tap show hn/top-ids
+tap verify hn/top-ids
+tap run hn/top-ids
 ```
 
-### 可选：从你自己的代码驱动（TypeScript / Python）
-
-跳过 MCP，直接在你的循环里调 `tap` 二进制：
-
-```bash
-tap capture <url> hackernews/top --intent "首页热帖"
-tap hackernews/top --args '{}'    # stdout 输出 JSON，成功 exit 0
-tap verify hackernews/top         # 3 臂判定（live / drifted / unreachable）
-```
-
-CLI 输出 `ToolResult<T>` JSON 信封——与 MCP 接口同构——任何有 subprocess 的语言都能驱动。完整动词表见 `tap --help`。
+请确认 `return.outcome` 为 `ok`，并检查 `return.data` 中是否有符合要求的正数 ID。
 
 ### 已有 Playwright / Puppeteer / Stagehand 脚本？
 
@@ -191,33 +178,7 @@ tap xiaohongshu/publish --title "我的笔记" --images photo.jpg
 tap zhihu/publish --title "我的文章" --content "..."
 ```
 
-**监控** — 追踪变化
-
-```bash
-tap verify github/trending        # 发现漂移；用 cron / launchd 定时跑
-```
-
-**组合** — 像 Unix 管道一样串联
-
-```bash
-tap github/trending | tap filter --field stars --gt 500 | tap table
-```
-
-**锻造** — 用 AI 创建新的自动化
-
-```bash
-tap capture https://news.ycombinator.com hackernews/hot --intent "top stories"   # 检测到 API — 无需 AI 直接编译
-tap capture https://example.com mysite/home --intent "..."                       # 长尾页面走 BYOK Claude / GPT
-```
-
-自带模型 — 支持 Claude、OpenAI、DeepSeek，或任何 OpenAI 兼容端点，包括 **本地 Ollama / LM Studio**，实现完全离线锻造：
-
-```bash
-tap config set ai.baseUrl http://localhost:11434/v1
-tap config set ai.key ollama
-tap config set ai.model llama3.1
-tap capture https://arxiv.org/list/cs.AI/recent arxiv/recent --intent "recent papers"  # 0 字节离开你的机器
-```
+**检查与维护** — 运行 `tap verify <site>/<name>` 检查读取步骤。对结果设置可验证的要求，修改后重新测试已知成功和失败的输入。见[验证指南](https://taprun.dev/verify/)。
 
 ## 工作原理
 
@@ -249,7 +210,7 @@ npx -y @taprun/cli github/trending-no-api
 你得到的就是每晚 CI 得到的同一份验证——确定性重放，结果一致。140 条 v1 skills 完整封存在 [`v1-archive`](https://github.com/LeonTing1010/tap-skills/tree/v1-archive) 分支；预制目录只会腐烂，plan 改为按需 `capture` 锻造。
 
 ```bash
-tap verify <site>/<name>   # 快照等价 — 在数据变质前捕获静默故障
+tap verify <site>/<name>   # 只读检查读取步骤及其预期条件
 tap list                   # 查看所有可用 tap
 tap show <site>/<name>     # 以 JSON 形式打印已保存 tap 的 plan
 ```
@@ -286,7 +247,7 @@ Taprun 跑在 **你的** 浏览器，不是别人的云。Chrome 扩展复用你
 - [x] 2 个运行时 — Chrome 扩展 + Playwright（无头 / CI）
 - [x] Unix 管道 — `tap A | tap B`
 - [x] Watch 模式 — 随时间监控变化
-- [x] `tap verify` — 快照等价、四态裁定，损坏 tap 的精确漂移诊断
+- [x] [用 `tap verify` 检查读取步骤](https://taprun.dev/verify/)（live / drifted / unreachable）。最终结果需要单独校验。
 - [x] 单命令 MCP 服务 — `tap mcp stdio`（或 `tap mcp http`）接入任意 MCP host
 - [ ] Android 运行时
 - [ ] iOS 运行时
