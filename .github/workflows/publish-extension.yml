@@ -67,16 +67,9 @@ jobs:
           fi
 
       - name: Package extension
-        # Exclude internal-only files: dotfiles, the test/ harness (Node-side
-        # tests, never executed in the extension runtime), the developer-facing
-        # TESTING.md, the CWS store-listing source-of-truth files
-        # (description.txt + STORE_LISTING.md are for the dashboard submission,
-        # not for end users), and the SVG icon source (manifest only references
-        # PNGs).
         run: |
-          cd extension
-          zip -r ../tap-extension-${{ steps.version.outputs.version }}.zip . \
-            -x '.*' 'test/*' 'TESTING.md' 'description.txt' 'STORE_LISTING.md' 'icons/icon.svg' 'cn/*'
+          version="${{ steps.version.outputs.version }}"
+          bash scripts/package-extension.sh "tap-extension-$version.zip" "$version"
 
       - name: Attach extension to the existing release
         # This job must NEVER create the release. core's Release workflow owns
