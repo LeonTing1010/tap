@@ -89,3 +89,21 @@ test('the checked read example and HTTP 200 outcomes agree with the tutorial', (
     assert.doesNotMatch(read(file), /first_snapshot|snapshot_equivalent|snapshot equivalence/i)
   }
 })
+
+test('the advertised CLI and the desktop configuration point to the npm version', () => {
+  const read = path => readFileSync(join(root, 'docs', path), 'utf8')
+  const version = read('_data/cli.yml').match(/^version: "([0-9]+\.[0-9]+\.[0-9]+)"$/m)?.[1]
+  assert.ok(version)
+  const render = text => text.replaceAll('{{ site.data.cli.version }}', version)
+  const download = `https://www.npmjs.com/package/@taprun/cli/v/${version}`
+  assert.ok(render(read('index.html')).includes(`"downloadUrl": "${download}"`))
+  const desktop = read('add.html').split('<h3>Claude Desktop</h3>')[1].split('</pre>')[0]
+  const config = JSON.parse(render(desktop.split('<code>').at(-1).split('</code>')[0]))
+  assert.deepEqual(config.mcpServers.tap, {
+    command: 'npx',
+    args: ['-y', `@taprun/cli@${version}`, 'mcp', 'stdio'],
+  })
+  const capture = read('capture/index.md')
+  assert.ok(capture.includes('{#live-recording}'))
+  for (const flag of ['--digest', '--ops', '--draft', '--freeze']) assert.ok(capture.includes(flag))
+})

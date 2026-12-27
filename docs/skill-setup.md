@@ -1,6 +1,6 @@
 # 安装和升级 Tap 技能与 MCP
 
-[Tap 插件](https://github.com/LeonTing1010/taprun)包含一个 MCP 服务和三个技能。插件 0.1.2 适配 Tap CLI 0.30.4。两者的版本号分别管理。CLI 同时提供 `tap mcp stdio`，升级后需重新连接已启动的 MCP 进程。
+[Tap 插件](https://github.com/LeonTing1010/taprun)包含一个 MCP 服务和三个技能。插件 0.1.2 可搭配 [npm 版 Tap CLI 0.30.5](https://www.npmjs.com/package/@taprun/cli/v/0.30.5) 使用。两者的版本号分别管理。CLI 同时提供 `tap mcp stdio`，升级后需重新连接已启动的 MCP 进程。
 
 ## Claude Code
 
@@ -34,6 +34,10 @@ CodeBuddy Code 使用相同的插件市场，安装后重启客户端。WorkBudd
 ```sh
 npx -y @taprun/cli@latest embed cursor
 ```
+
+## 检查录制进度
+
+Tap 0.30.5 在终端提供 `--digest`、`--ops` 和 `--draft`，分别用于查看页面、批量操作和预览草稿。执行 `tap capture --help` 查看参数。录制期间的操作会立即生效。三步中如果第二步失败，`results` 只会列出前两步，第三步没有执行。先核查实际页面，再决定是否继续，避免重复提交。参见[录制示例](https://taprun.dev/capture/#live-recording)。
 
 ## 需要浏览器时再配置桥接
 

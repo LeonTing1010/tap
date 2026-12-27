@@ -186,6 +186,8 @@ With a permanent installation, use `tap mcp stdio` instead.
 
 `tap capture https://hacker-news.firebaseio.com/v0/topstories.json` inspects a URL. Even a named survey can exit 0 with `saved: false`. Confirm the flow has been saved before replaying it.
 
+For a live browser session, inspect each result in `ops`. Only attempted operations appear in `results`. Check the actual effect before retrying a write. Preview with `draft` and confirm `saved: true` after `freeze`. See https://taprun.dev/capture/#live-recording for the CLI equivalents.
+
 Use the reviewed sample at https://taprun.dev/capture/ for the following commands.
 
 ```

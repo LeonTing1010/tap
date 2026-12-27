@@ -158,9 +158,21 @@ robots: "index,follow"
     <pre><button class="copybtn">copy</button><code>/plugin update tap@taprun
 /reload-plugins</code></pre>
 
-    <h3>Claude Desktop bundle</h3>
-    <p><a class="btn" href="https://github.com/LeonTing1010/tap/releases/latest/download/tap.mcpb">Download tap.mcpb</a>
-    Open the file in Claude Desktop and review its permissions.</p>
+    <h3>Claude Desktop</h3>
+    <p>For the npm release of Tap {{ site.data.cli.version }}, configure one local MCP
+    server with Node.js installed. On Windows x64, use this method. If you already
+    have a Tap entry, update it in place and restart the client.</p>
+    <pre><button class="copybtn">copy</button><code>{
+  "mcpServers": {
+    "tap": {
+      "command": "npx",
+      "args": ["-y", "@taprun/cli@{{ site.data.cli.version }}", "mcp", "stdio"]
+    }
+  }
+}</code></pre>
+    <p>The <a href="https://github.com/LeonTing1010/tap/releases/download/v0.30.4/tap.mcpb">0.30.4 desktop bundle</a>
+    is a separate download for macOS and Linux. Open the file in Claude Desktop and
+    review its permissions. Choose only one method to prevent duplicate servers.</p>
 
     <h3>Cursor or VS Code</h3>
     <p>Run the following command with Node.js installed. For VS Code, replace <code>cursor</code> with <code>vscode</code>.</p>

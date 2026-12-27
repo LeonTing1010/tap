@@ -117,7 +117,19 @@ hr::before { content: '◆ ◆ ◆'; position: absolute; left: 50%; top: -0.7em;
 <main class="container">
 <div class="kicker">Releases and upgrade notes</div>
 <h1>Change<em>log</em></h1>
-<p class="meta-intro">Selected changes for Taprun users. Find all versions and download checksums on <a href="https://github.com/LeonTing1010/tap/releases">GitHub Releases</a>.</p>
+<p class="meta-intro">Check the CLI and MCP server on <a href="https://www.npmjs.com/package/@taprun/cli">npm</a>. Standalone binaries and their checksums are listed separately on <a href="https://github.com/LeonTing1010/tap/releases">GitHub Releases</a>.</p>
+
+<div class="version-block" id="v0-30-5">
+<h2><a href="https://www.npmjs.com/package/@taprun/cli/v/0.30.5">v0.30.5</a> <span class="date">December 27, 2026</span></h2>
+<div class="version-highlight">
+<strong>See which steps ran before a failure.</strong> If the second of three operations fails, the first may already have changed the page. Tap reports both attempts and leaves the third operation untouched.
+</div>
+<ul>
+<li>Use <code>--digest</code> to inspect a live page, <code>--ops</code> for a batch and <code>--draft</code> to preview the recording. The CLI keeps the session ID and results visible and exits with a nonzero code if a requested operation or page check fails.</li>
+<li>A URL inspection can succeed with <code>saved: false</code>, even when given a name. MCP links to a saved flow only after Tap confirms the save. <a href="/capture/#live-recording">Review a recording</a> before replay and <a href="/verify/">check the result</a> separately.</li>
+<li>Run <code>npx -y @taprun/cli@latest --version</code> and reconnect your MCP client. This update ships through npm and the MCP Registry. You can keep the 0.30.4 Chrome extension. The Tap plugin has its own <a href="/skill-setup.md">upgrade instructions</a>.</li>
+</ul>
+</div>
 
 <div class="version-block" id="v0-30-4">
 <h2><a href="https://github.com/LeonTing1010/tap/releases/tag/v0.30.4">v0.30.4</a> <span class="date">December 27, 2026</span></h2>

@@ -40,6 +40,25 @@ tap run hn/top-ids
 
 Check the URL in the saved definition. The read check should report `live`. A successful run should have `state` set to `committed`, `return.outcome` set to `ok`, and positive IDs in `return.data`. The actual list changes throughout the day. [Learn what each check proves](/verify/).
 
+## Review a live recording {#live-recording}
+
+The npm CLI and MCP server share the same live session controls from version 0.30.5. Run `tap capture --help` to see the options. After [connecting Chrome](/install), start with a page you are allowed to inspect. The following example opens the public example domain.
+
+```sh
+tap capture https://example.com --live
+```
+
+Copy the returned `live_session` value and replace `SESSION_ID` below. These two commands inspect the page and preview recorded operations. An empty recording may have no draft.
+
+```sh
+tap capture --session SESSION_ID --digest
+tap capture --session SESSION_ID --draft
+```
+
+An `--op` or `--ops` call acts on the page immediately. If a batch reports `completed: 1` and `total: 3` with two entries in `results`, the first operation succeeded, the second failed and the third did not run. Inspect the page before continuing. A failed follow-up check can coexist with a completed action. Never retry a write just to check its effect.
+
+Review the draft and success criteria before saving with `--freeze`. Look for `saved: true` and inspect the saved definition with `tap show site/name`. A saved definition still needs a [result check](/verify/).
+
 ## Capture your own task
 
 For a task in Chrome, [connect the browser first](/install). Ask your agent to inspect the page, record a read-only example, review the draft with you and save the flow. Give it a way to reject a plausible but wrong result. For a monthly report, require the account and month to match and test an expired session. Confirm the save with `tap show` before [replaying](/replay/).
