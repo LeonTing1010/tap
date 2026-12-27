@@ -2,15 +2,15 @@
   "$schema": "https://open-plugins.com/schema.json",
   "name": "tap",
   "displayName": "Tap",
-  "description": "Local-first browser automation MCP server. CLI: taprun. Runs in your own Chrome on your existing cookies; compile-time AI produces zero-token deterministic replay. Install: brew install LeonTing1010/tap/taprun.",
+  "description": "Run saved browser tasks locally and check results against your criteria. Uses Node.js and npx to start the Tap MCP server.",
   "homepage": "https://taprun.dev",
   "repository": "https://github.com/LeonTing1010/tap",
   "license": "MIT",
   "author": "Leon Ting",
   "mcpServers": {
     "tap": {
-      "command": "taprun",
-      "args": ["mcp", "stdio"]
+      "command": "npx",
+      "args": ["-y", "@taprun/cli", "mcp", "stdio"]
     }
   },
   "keywords": [

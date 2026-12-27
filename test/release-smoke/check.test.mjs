@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -103,7 +103,85 @@ test('the advertised CLI and the desktop configuration point to the npm version'
     command: 'npx',
     args: ['-y', `@taprun/cli@${version}`, 'mcp', 'stdio'],
   })
+  assert.ok(render(read('add.html')).includes(`/releases/download/v${version}/tap.mcpb`))
   const capture = read('capture/index.md')
   assert.ok(capture.includes('{#live-recording}'))
   for (const flag of ['--digest', '--ops', '--draft', '--freeze']) assert.ok(capture.includes(flag))
+})
+
+test('discovery launches the current package before passing Tap its MCP arguments', () => {
+  const read = file => readFileSync(join(root, file), 'utf8')
+  const version = read('docs/_data/cli.yml').match(/^version: "([0-9]+\.[0-9]+\.[0-9]+)"$/m)?.[1]
+  const server = JSON.parse(read('docs/.well-known/mcp/server.json'))
+  assert.ok(version)
+  assert.equal(server.version, version)
+  assert.equal(server.name, 'io.github.LeonTing1010/tap')
+  const npm = server.packages.find(p => p.registryType === 'npm')
+  assert.equal(npm.identifier, '@taprun/cli')
+  assert.equal(npm.version, version)
+  for (const pkg of server.packages) {
+    assert.equal(pkg.transport.type, 'stdio')
+    assert.deepEqual(pkg.runtimeArguments ?? [], [])
+    assert.deepEqual(pkg.packageArguments, [
+      { type: 'positional', value: 'mcp' }, { type: 'positional', value: 'stdio' },
+    ])
+  }
+  assert.deepEqual(JSON.parse(read('.mcp.json')).mcpServers.tap, {
+    command: 'npx', args: ['-y', '@taprun/cli', 'mcp', 'stdio'],
+  })
+})
+
+test('the Codex installation commands agree across the setup guides', () => {
+  for (const path of ['add.html', 'install.html', 'skill-setup.md', 'llms.txt']) {
+    const guide = readFileSync(join(root, 'docs', path), 'utf8')
+    for (const cmd of ['codex plugin marketplace add LeonTing1010/taprun',
+      'codex plugin add tap@taprun', 'codex plugin list --marketplace taprun', 'tap embed codex']) {
+      assert.ok(guide.includes(cmd), `${path} is missing ${cmd}`)
+    }
+  }
+})
+
+test('an unchanged extension skips packaging, release attachment and store publication', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/publish-extension.yml'), 'utf8')
+  for (const name of ['Package extension', 'Attach extension to the existing release', 'Upload and publish to Chrome Web Store']) {
+    const step = workflow.split('- name: ' + name + '\n')[1]?.split('- name: ')[0]
+    assert.ok(step, name)
+    const event = name.startsWith('Attach') ? "github.event_name == 'push' &&" : "github.event_name == 'workflow_dispatch' ||"
+    assert.ok(step.includes(`if: ${event} steps.release.outputs.unchanged == 'false'`), name)
+  }
+})
+
+test('a CLI tag can reuse the previous extension only when the package inputs match', t => {
+  const temp = mkdtempSync(join(tmpdir(), 'tap-extension-release-'))
+  t.after(() => rmSync(temp, { recursive: true, force: true }))
+  const git = (...args) => {
+    const p = spawnSync('git', args, { cwd: temp, encoding: 'utf8' })
+    assert.equal(p.status, 0, p.stderr)
+  }
+  const check = tag => spawnSync('bash', [join(root, 'scripts/verify-extension-tag.sh'), tag],
+    { cwd: temp, encoding: 'utf8' })
+  const commit = () => {
+    git('add', 'extension', 'scripts', 'docs')
+    git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'fixture')
+  }
+  git('init', '-q')
+  git('remote', 'add', 'origin', temp)
+  for (const d of ['extension', 'scripts', 'docs/_data']) mkdirSync(join(temp, d), { recursive: true })
+  writeFileSync(join(temp, 'scripts/package-extension.sh'), 'echo package\n')
+  writeFileSync(join(temp, 'extension/manifest.json'), '{"version":"1.2.3"}')
+  writeFileSync(join(temp, 'docs/_data/cli.yml'), 'version: "1.2.3"\n')
+  commit()
+  git('tag', 'v1.2.3')
+  writeFileSync(join(temp, 'docs/_data/cli.yml'), 'version: "1.2.4"\n')
+  commit()
+  assert.equal(check('v1.2.3').stdout.trim(), 'unchanged=false')
+  const unchanged = check('v1.2.4')
+  assert.equal(unchanged.status, 0, unchanged.stderr)
+  assert.equal(unchanged.stdout.trim(), 'unchanged=true')
+  assert.notEqual(check('v7.7.7').status, 0)
+  writeFileSync(join(temp, 'extension/background.js'), 'console.log("changed")')
+  commit()
+  assert.notEqual(check('v1.2.4').status, 0)
+  git('tag', '-d', 'v1.2.3')
+  assert.notEqual(check('v1.2.4').status, 0)
 })

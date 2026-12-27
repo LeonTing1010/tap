@@ -402,6 +402,11 @@ robots: "index,follow"
       <h2>Optional · Connect your AI agent</h2>
       <div class="step-targets">Claude Code · Cursor · Windsurf · Codex · any MCP host</div>
       <p>The MCP server lets an agent use Tap. Choose one connection method. The Chrome bridge above handles browser access.</p>
+      <p style="font-size:12.5px; color: var(--text-dim); margin: 0 0 6px;"><strong>Codex plugin with three skills</strong></p>
+<pre><span class="k">codex plugin marketplace add LeonTing1010/taprun</span>
+<span class="k">codex plugin add tap@taprun</span>
+<span class="k">codex plugin list --marketplace taprun</span></pre>
+      <p>Start a new Codex session. The plugin includes the MCP server. Use <code>tap embed codex</code> to review the setup options or <a href="/add#codex">update the plugin</a>.</p>
       <p style="font-size:12.5px; color: var(--text-dim); margin: 0 0 6px;"><strong>Claude Code plugin with three skills</strong></p>
 <pre><span class="prompt">&gt; </span><span class="k">/plugin marketplace add LeonTing1010/taprun</span>
 <span class="prompt">&gt; </span><span class="k">/plugin install tap@taprun</span>

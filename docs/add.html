@@ -8,7 +8,7 @@ robots: "index,follow"
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Connect Tap to your agent | MCP, Chrome and skills</title>
-<meta name="description" content="Connect Tap MCP to Claude Desktop, Claude Code, Cursor or VS Code. Set up Chrome on Windows x64, macOS or Linux and verify a saved flow.">
+<meta name="description" content="Connect Tap MCP to Codex, Claude Desktop, Claude Code, Cursor or VS Code. Set up Chrome on Windows x64, macOS or Linux and verify a saved flow.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://taprun.dev/add">
 <meta property="og:title" content="Connect Tap to your agent">
@@ -145,6 +145,19 @@ robots: "index,follow"
     <h2>Use your Chrome profile</h2>
     <p>Choose the setup for your agent, then check the connection in the intended Chrome profile.</p>
 
+    <h3 id="codex">Codex plugin</h3>
+    <p>Run these commands in a terminal with Codex CLI, Node.js and <code>npx</code> available.</p>
+    <pre><button class="copybtn">copy</button><code>codex plugin marketplace add LeonTing1010/taprun
+codex plugin add tap@taprun
+codex plugin list --marketplace taprun</code></pre>
+    <p>Open a new Codex session. The <a href="https://github.com/LeonTing1010/taprun">Tap plugin</a>
+    provides one MCP server and three skills. Use <code>tap:setup</code> to connect Chrome,
+    <code>tap:capture-replay</code> to check results and <code>tap:triggers</code> for macOS schedules.</p>
+    <p>To update a Git marketplace, run <code>codex plugin marketplace upgrade taprun</code>
+    followed by <code>codex plugin add tap@taprun</code>. For standalone MCP with a
+    dedicated Chrome profile, run <code>tap embed codex --no-extension</code>.
+    Choose one connection to avoid duplicate tools.</p>
+
     <h3>Claude Code plugin</h3>
     <pre><button class="copybtn">copy</button><code>/plugin marketplace add LeonTing1010/taprun
 /plugin install tap@taprun
@@ -170,7 +183,7 @@ robots: "index,follow"
     }
   }
 }</code></pre>
-    <p>The <a href="https://github.com/LeonTing1010/tap/releases/download/v0.30.4/tap.mcpb">0.30.4 desktop bundle</a>
+    <p>The <a href="https://github.com/LeonTing1010/tap/releases/download/v{{ site.data.cli.version }}/tap.mcpb">{{ site.data.cli.version }} desktop bundle</a>
     is a separate download for macOS and Linux. Open the file in Claude Desktop and
     review its permissions. Choose only one method to prevent duplicate servers.</p>
 
@@ -195,12 +208,12 @@ robots: "index,follow"
 
   <!-- ② No-extension local path -->
   <section class="panel" id="p-noext">
-    <h2>No extension: a dedicated local Chrome profile</h2>
-    <p>For CI, headless boxes, or if you'd rather not install a browser extension.
-    Still 100% local — the engine launches its own Chrome with a persistent profile
-    at <code>~/.tap/profile</code>. Log in to each site once; sessions persist.</p>
+    <h2>Use a dedicated Chrome profile without an extension</h2>
+    <p>Tap opens an installed copy of Chrome in a visible window and stores its
+    separate profile at <code>~/.tap/profile</code>. Sign in there when a site
+    needs it. Keep the same MCP server running throughout a live recording.</p>
     <pre><button class="copybtn">copy</button><code>npx -y @taprun/cli embed claude-code --no-extension</code></pre>
-    <p>Or add the config manually to any MCP host:</p>
+    <p>You can also add this configuration to your MCP client.</p>
     <pre><button class="copybtn">copy</button><code>{
   "mcpServers": {
     "taprun": {
@@ -211,12 +224,16 @@ robots: "index,follow"
   }
 }</code></pre>
     <div class="note warn">
-      Trade-off vs ①: a separate profile means logging in again once per site,
-      and a few sites treat fresh profiles more suspiciously. Attaching your
-      REAL Chrome profile is also possible (<code>TAP_PROFILE=chrome</code> +
-      <code>TAP_CHROME_PROFILE=&lt;dir&gt;</code>) but Chrome must be closed —
-      the engine will tell you exactly that if it finds Chrome running.
+      <strong>For headless testing</strong>, install the matching Playwright
+      Chromium build, set <code>TAP_RUNTIME=playwright</code> and leave
+      <code>TAP_PROFILE</code> and <code>TAP_CHROME_PROFILE</code> unset.
+      This starts a temporary browser session. For Tap 0.30.5, install the
+      headless browser with the following command.
     </div>
+    <pre><button class="copybtn">copy</button><code>npx -y playwright@1.55.0 install chromium --only-shell</code></pre>
+    <p>Use the <a href="/install">Chrome extension</a> for flows that need
+    network capture. Playwright reports an unsupported operation if a flow asks
+    for a captured response.</p>
   </section>
 
   <!-- ③ Remote demo funnel -->

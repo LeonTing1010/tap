@@ -60,27 +60,20 @@ jobs:
           VERSION=$(jq -r '.version' extension/manifest.json)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Verify tag matches manifest version
-        # Skip on manual dispatch — `gh workflow run` runs from a branch ref
-        # (e.g. `main`), not a tag, so there's no tag version to compare
-        # against. The check still gates the auto-release tag-push path.
+      - name: Check whether the tag ships a new extension
+        id: release
         if: github.event_name == 'push'
-        run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          MANIFEST_VERSION="${{ steps.version.outputs.version }}"
-          if [ "$TAG_VERSION" != "$MANIFEST_VERSION" ]; then
-            echo "::error::Tag $TAG_VERSION does not match manifest version $MANIFEST_VERSION"
-            exit 1
-          fi
+        run: bash scripts/verify-extension-tag.sh "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Package extension
+        if: github.event_name == 'workflow_dispatch' || steps.release.outputs.unchanged == 'false'
         run: |
           version="${{ steps.version.outputs.version }}"
           bash scripts/package-extension.sh "tap-extension-$version.zip" "$version"
 
       - name: Attach extension to the existing release
-        # This job must NEVER create the release. core's Release workflow owns
-        # it and attaches the engine binaries + tap.mcpb + SHA256SUMS.
+        # This job must NEVER create the release. the release owner uploads the
+        # engine binaries, tap.mcpb and SHA256SUMS together.
         #
         # It used to run softprops/action-gh-release here, which creates the
         # release when absent. On 2026-07-15 core's release workflow never ran
@@ -93,19 +86,20 @@ jobs:
         # `gh release upload` fails when the release is missing. Failing loudly
         # is the point: a missing core release is a release-pipeline bug, and
         # silently inventing a half-empty release hides it.
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.release.outputs.unchanged == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::error::Release $TAG does not exist. core's Release workflow must publish it (binaries + tap.mcpb) before the extension can be attached. Refusing to create an orphan release."
+            echo "::error::Release $TAG does not exist. Publish the complete download set (binaries + tap.mcpb) before the extension can be attached. Refusing to create an orphan release."
             exit 1
           fi
           gh release upload "$TAG" \
             "tap-extension-${{ steps.version.outputs.version }}.zip" --clobber
 
       - name: Upload and publish to Chrome Web Store
+        if: github.event_name == 'workflow_dispatch' || steps.release.outputs.unchanged == 'false'
         # chrome-webstore-upload-cli ≥3.x removed --client-id / --client-secret /
         # --refresh-token flags (see fregante/chrome-webstore-upload-cli#80).
         # Values now MUST be passed via env vars CLIENT_ID / CLIENT_SECRET /

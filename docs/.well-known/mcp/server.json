@@ -1,13 +1,15 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.LeonTing1010/tap",
-  "title": "Taprun",
-  "description": "Browser MCP for logged-in tasks. Uses your Chrome — credentials stay local. Zero-token replay.",
-  "websiteUrl": "https://taprun.dev/?utm_source=wellknown&utm_medium=discovery&utm_campaign=v0.27",
+  "title": "Tap",
+  "description": "Local browser MCP for Chrome. Record tasks, replay them and check results against your criteria.",
+  "websiteUrl": "https://taprun.dev/?utm_source=wellknown&utm_medium=discovery&utm_campaign=v0.30",
   "icons": [
     {
       "src": "https://taprun.dev/logo-400.png",
-      "sizes": ["400x400"],
+      "sizes": [
+        "400x400"
+      ],
       "mimeType": "image/png"
     }
   ],
@@ -15,30 +17,49 @@
     "url": "https://github.com/LeonTing1010/tap",
     "source": "github"
   },
-  "version": "0.27.0",
+  "version": "0.30.5",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@taprun/cli",
-      "version": "0.27.0",
-      "transport": { "type": "stdio" },
-      "runtimeArguments": [
-        { "type": "positional", "value": "mcp" },
-        { "type": "positional", "value": "stdio" }
+      "version": "0.30.5",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
       ]
     },
     {
       "registryType": "pypi",
       "identifier": "taprun",
-      "version": "0.27.0",
-      "transport": { "type": "stdio" },
-      "runtimeArguments": [
-        { "type": "positional", "value": "mcp" },
-        { "type": "positional", "value": "stdio" }
+      "version": "0.30.5",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        },
+        {
+          "type": "positional",
+          "value": "stdio"
+        }
       ]
     }
   ],
   "remotes": [
-    { "type": "streamable-http", "url": "https://mcp.taprun.dev/mcp" }
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.taprun.dev/mcp"
+    }
   ]
 }

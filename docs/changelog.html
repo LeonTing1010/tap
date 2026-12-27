@@ -125,10 +125,12 @@ hr::before { content: '◆ ◆ ◆'; position: absolute; left: 50%; top: -0.7em;
 <strong>See which steps ran before a failure.</strong> If the second of three operations fails, the first may already have changed the page. Tap reports both attempts and leaves the third operation untouched.
 </div>
 <ul>
+<li>Install <a href="/add#codex">Tap for Codex</a> from the Tap marketplace. Plugin 0.1.3 adds three skills and one MCP server. Run <code>tap embed codex</code> for installation commands.</li>
 <li>Use <code>--digest</code> to inspect a live page, <code>--ops</code> for a batch and <code>--draft</code> to preview the recording. The CLI keeps the session ID and results visible and exits with a nonzero code if a requested operation or page check fails.</li>
 <li>A URL inspection can succeed with <code>saved: false</code>, even when given a name. MCP links to a saved flow only after Tap confirms the save. <a href="/capture/#live-recording">Review a recording</a> before replay and <a href="/verify/">check the result</a> separately.</li>
+<li>Fixed page inspection in the installed <a href="/add#noext">Playwright runtime</a>. Live recordings can wait for a button by name, click it and read back the updated page, including elements inside an open shadow root. Network capture needs the Chrome extension.</li>
 <li>On Windows, the Chrome bridge allows up to 15 seconds for PowerShell to start the local listener. A startup timeout now has its own error. If you previously set up the host through npx, <a href="/install#windows">repeat setup and check the connection</a> to update the registered copy.</li>
-<li>Run <code>npx -y @taprun/cli@latest --version</code> and reconnect your MCP client. This update ships through npm and the MCP Registry. You can keep the 0.30.4 Chrome extension. The Tap plugin has its own <a href="/skill-setup.md">upgrade instructions</a>.</li>
+<li>Run <code>npx -y @taprun/cli@latest --version</code> and reconnect your MCP client. Get the CLI from npm, Homebrew or the <a href="https://github.com/LeonTing1010/tap/releases/tag/v0.30.5">downloads page</a>. Claude Desktop users can also install the <a href="/add">0.30.5 bundle</a> on macOS and Linux. You can keep the 0.30.4 Chrome extension. The Tap plugin has its own <a href="/skill-setup.md">upgrade instructions</a>.</li>
 </ul>
 </div>
 

@@ -1,6 +1,20 @@
 # 安装和升级 Tap 技能与 MCP
 
-[Tap 插件](https://github.com/LeonTing1010/taprun)包含一个 MCP 服务和三个技能。插件 0.1.2 可搭配 [npm 版 Tap CLI 0.30.5](https://www.npmjs.com/package/@taprun/cli/v/0.30.5) 使用。两者的版本号分别管理。CLI 同时提供 `tap mcp stdio`，升级后需重新连接已启动的 MCP 进程。
+[Tap 插件](https://github.com/LeonTing1010/taprun)包含一个 MCP 服务和三个技能。插件 0.1.3 可搭配 [npm 版 Tap CLI 0.30.5](https://www.npmjs.com/package/@taprun/cli/v/0.30.5) 使用。两者的版本号分别管理。CLI 同时提供 `tap mcp stdio`，升级后需重新连接已启动的 MCP 进程。
+
+## Codex
+
+确认终端能运行 Codex CLI、Node.js 和 `npx`。在终端添加 Tap 的插件市场并安装插件。
+
+```sh
+codex plugin marketplace add LeonTing1010/taprun
+codex plugin add tap@taprun
+codex plugin list --marketplace taprun
+```
+
+确认 `tap@taprun` 已启用，启动新的 Codex 会话。检查 `tap:setup`、`tap:capture-replay`、`tap:triggers` 三个技能，以及同一个 Tap MCP 服务提供的 `capture`、`mark`、`run`、`verify` 四个工具。先用只读样本核对结果和失败证据。
+
+从 Git 安装的用户可以先执行 `codex plugin marketplace upgrade taprun`，再执行 `codex plugin add tap@taprun`。运行 `tap embed codex` 可查看接入说明。如果只需要使用独立 Chrome 配置的 MCP，运行 `tap embed codex --no-extension`，按提示注册一个服务，避免与插件重复。
 
 ## Claude Code
 
@@ -38,6 +52,8 @@ npx -y @taprun/cli@latest embed cursor
 ## 检查录制进度
 
 Tap 0.30.5 在终端提供 `--digest`、`--ops` 和 `--draft`，分别用于查看页面、批量操作和预览草稿。执行 `tap capture --help` 查看参数。录制期间的操作会立即生效。三步中如果第二步失败，`results` 只会列出前两步，第三步没有执行。先核查实际页面，再决定是否继续，避免重复提交。参见[录制示例](https://taprun.dev/capture/#live-recording)。
+
+使用 [Playwright 模式](https://taprun.dev/add#noext)时，在同一个 MCP 进程内完成实时录制。点击按钮后，可以等待页面进入预期地址，再读取结果字段。需要读取浏览器捕获的网络响应时，请使用 Chrome 扩展。
 
 ## 需要浏览器时再配置桥接
 

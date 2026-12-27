@@ -36,7 +36,7 @@ As APIs get walled off and metered, the work that survives lives behind logins, 
 
 Every other browser agent re-runs a live LLM — and re-burns tokens — on every execution. Taprun's AI agent inspects the page **once** and emits a deterministic `.flow.json` program; every replay after that is pure data dispatch — same result every call, **$0 in tokens, no agent in the loop**. It runs in your real Chrome, so cookies and login sessions stay on your machine by architecture. `tap verify` catches breakage before your data goes stale.
 
-Works with Claude Code, CodeBuddy, Cursor, Cline, Windsurf, and any MCP host — install straight from the chat window. Forge a tap from any URL on demand — no catalog needed.
+Works with Codex, Claude Code, CodeBuddy, Cursor, Cline, Windsurf and other MCP hosts. Inspect a URL, review the recording, then check that your saved flow returns the intended result.
 
 ```
 Capture: AI inspects the site → compiles a .flow.json program     (one-time cost)
@@ -63,6 +63,16 @@ Repair:  re-run capture against the same site/name; the next      (only when nee
 
 ### 1. Attach to your agent — from the chat window
 
+**Codex** · Run in a terminal with Codex CLI, Node.js and `npx`.
+
+```sh
+codex plugin marketplace add LeonTing1010/taprun
+codex plugin add tap@taprun
+codex plugin list --marketplace taprun
+```
+
+Start a new Codex session. The plugin provides `tap:setup`, `tap:capture-replay`, `tap:triggers` and one MCP server. Run `tap embed codex` for the setup options or read the [Codex guide](https://taprun.dev/add?utm_source=github&utm_medium=readme&utm_campaign=codex#codex).
+
 **Claude Code / CodeBuddy** — paste two lines into the chat, nothing else:
 
 ```
@@ -72,15 +82,15 @@ Repair:  re-run capture against the same site/name; the next      (only when nee
 
 That installs the Taprun MCP server **plus** the skills that teach your agent when to use it and the hook that routes walled fetches to Taprun — no terminal, no config file. (CodeBuddy wires plugin MCP servers at startup only, so **fully restart it once** after installing; Claude Code picks them up with `/reload-plugins`.)
 
-**Any other MCP host** (Cursor · VS Code · Claude Desktop) — one command writes the config for you:
+**Any other MCP host** (Cursor · VS Code · Claude Desktop) · Follow the setup instructions for your host.
 
 ```bash
 npx -y @taprun/cli embed cursor   # or: vscode | claude-desktop | claude-code | codebuddy | qwen
 ```
 
-The binary self-copies to `~/.tap/bin` and your agent's MCP config is written. Re-check anytime with `tap embed --verify`.
+Choose one connection per host. Check the Chrome bridge with `tap embed --verify`.
 
-> **Using a coding agent that isn't in that list?** `tap embed` targets are *data, not code*: drop a row into `~/.tap/embed-targets.json` and the new agent works immediately — no engine release. Each row names one of four install *kinds* (`cc-plugin` for Claude-Code-plugin hosts, `cli-mcp-add` for CLIs with a `<cli> mcp add`, `ide-deeplink`, `desktop-bundle`), e.g. `[{"id":"kode","kind":"cc-plugin","display":"Kode CLI","tier":1,"cli":"kode"}]`. Same doctrine as the rest of Taprun — the engine stays closed and mechanical; you extend it in local data.
+> **Using a coding agent that isn't in that list?** `tap embed` targets are *data, not code*: drop a row into `~/.tap/embed-targets.json` and the new agent works immediately — no engine release. Each row names one of five install *kinds* (`cc-plugin` for Claude-Code-plugin hosts, `codex-plugin` for Codex, `cli-mcp-add` for CLIs with a `<cli> mcp add`, `ide-deeplink`, `desktop-bundle`), e.g. `[{"id":"kode","kind":"cc-plugin","display":"Kode CLI","tier":1,"cli":"kode"}]`. Same doctrine as the rest of Taprun — the engine stays closed and mechanical; you extend it in local data.
 
 Now pick your runtime — **the extension is only needed to reuse your *live* logged-in Chrome:**
 

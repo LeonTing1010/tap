@@ -160,6 +160,18 @@ curl -fsSL https://taprun.dev/install.sh | sh # permanent binary (macOS / Linux)
 brew install LeonTing1010/tap/taprun          # macOS / Linux via Homebrew
 ```
 
+### Codex plugin
+
+Run these commands in a terminal with Codex CLI, Node.js and npx.
+
+```sh
+codex plugin marketplace add LeonTing1010/taprun
+codex plugin add tap@taprun
+codex plugin list --marketplace taprun
+```
+
+Start a new Codex session. The Tap plugin provides one MCP server and the tap:setup, tap:capture-replay and tap:triggers skills. Use `tap embed codex` to review connection options. See https://taprun.dev/add#codex for updates. Check the requested result even when the transport reports success.
+
 ### Connect Chrome for logged-in tasks
 
 The Chrome bridge works on Windows x64 with Tap 0.30.4 or later, macOS and Linux. Linux also supports native Chromium and Brave. Snap and Flatpak packages are excluded. Windows needs Windows PowerShell and permission to register a per-user native host.

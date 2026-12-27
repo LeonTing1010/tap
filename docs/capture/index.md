@@ -57,6 +57,8 @@ tap capture --session SESSION_ID --draft
 
 An `--op` or `--ops` call acts on the page immediately. If a batch reports `completed: 1` and `total: 3` with two entries in `results`, the first operation succeeded, the second failed and the third did not run. Inspect the page before continuing. A failed follow-up check can coexist with a completed action. Never retry a write just to check its effect.
 
+When using [Playwright without an extension](/add#noext), keep a single MCP process open for the live session. For example, after a click, wait for the expected route or a visible confirmation and read the updated value. A successful click alone does not tell you what the site saved.
+
 Review the draft and success criteria before saving with `--freeze`. Look for `saved: true` and inspect the saved definition with `tap show site/name`. A saved definition still needs a [result check](/verify/).
 
 ## Capture your own task
