@@ -53,11 +53,12 @@ test('the website uses the Windows release smoke command and a separate connecti
     const command = `npx -y @taprun/cli@latest ${args}`
     assert.ok(cli.includes(`  ${key}: "${command}"`))
     if (key === 'bridge_setup') assert.ok(workflow.includes(command.replace('npx ', 'npx.cmd ')))
-    for (const file of ['index.html', 'install.html', 'changelog.html']) {
+    for (const file of ['index.html', 'install.html', 'add.html', 'changelog.html']) {
       const page = read('docs/' + file)
       assert.match(page, /^---\r?\n/, file + ' requires Jekyll front matter')
       assert.ok(page.includes(`{{ site.data.cli.install.${key} }}`), file)
     }
+    assert.ok(read('docs/skill-setup.md').includes(command.replace('npx ', 'npx.cmd ')))
     for (const file of ['llms.txt', 'skill-setup.md']) {
       assert.ok(read('docs/' + file).includes(command), file)
     }

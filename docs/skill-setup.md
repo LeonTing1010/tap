@@ -39,7 +39,7 @@ npx -y @taprun/cli@latest embed cursor
 
 公开 HTTP 接口可直接读取。要使用 Chrome 标签页，请在目标配置文件中安装 [Taprun 扩展](https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce)，由用户检查并批准权限。
 
-Windows x64 需要 Chrome、Windows PowerShell 和 Tap 0.30.4 或更高版本。旧版用户保留扩展，用运行 Chrome 的系统账号重新执行 `bridge setup`。该命令为当前用户注册宿主。macOS 和 Linux 终端使用 `npx` 代替 `npx.cmd`。
+Windows x64 需要 Chrome、Windows PowerShell 和 Tap 0.30.4 或更高版本。旧版用户保留扩展，用运行 Chrome 的系统账号重新执行 `bridge setup`。该命令为当前用户注册宿主。PowerShell 可直接使用以下命令。
 
 ```powershell
 npx.cmd -y @taprun/cli@latest --version
@@ -50,6 +50,18 @@ npx.cmd -y @taprun/cli@latest bridge setup
 
 ```powershell
 npx.cmd -y @taprun/cli@latest embed --verify
+```
+
+macOS 和 Linux 在终端注册宿主。
+
+```sh
+npx -y @taprun/cli@latest bridge setup
+```
+
+打开目标 Chrome 配置文件的扩展弹窗后，检查连接。
+
+```sh
+npx -y @taprun/cli@latest embed --verify
 ```
 
 多配置文件、受管设备等问题见 [Windows 安装与升级](https://taprun.dev/install#windows)。不要把密码、Cookie 或验证码写进流程或诊断记录。Windows 的 Chrome 支持不包含定时调度。
