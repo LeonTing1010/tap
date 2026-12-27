@@ -14,10 +14,19 @@ INSTALL_DIR="$HOME/.tap"
 
 # ── Shared post-install: register Native Messaging bridge + next steps ──
 
+check_tap_version() {
+  VERSION=$("$1" --version) || return 1
+  printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+$'
+}
+
 setup_bridge_and_finish() {
   TAP_BIN="$1"
+  if ! check_tap_version "$TAP_BIN"; then
+    echo "Tap could not start from ${TAP_BIN}. Check the install path and OS diagnostics." >&2
+    exit 1
+  fi
   echo ""
-  echo "Tap installed successfully!"
+  echo "Installed Tap ${VERSION}"
   echo ""
   echo "  binary: ${TAP_BIN}"
   echo ""
@@ -32,9 +41,9 @@ setup_bridge_and_finish() {
   echo "Next steps:"
   echo "  1. Install the Chrome extension (if not yet):"
   echo "       https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce"
-  echo "  2. Add Tap to your MCP host config (Claude Code / Cursor / Windsurf):"
-  echo '       { "mcpServers": { "tap": { "command": "tap" } } }'
-  echo "  3. Try it: tap hackernews/hot"
+  echo "  2. For Codex, run tap embed codex and choose one connection."
+  echo "     Other MCP clients can launch tap mcp stdio."
+  echo "  3. Run tap embed --verify to check Chrome and tap list to inspect saved flows."
   echo ""
 }
 
@@ -44,7 +53,12 @@ setup_bridge_and_finish() {
 if command -v npm >/dev/null 2>&1; then
   echo "Installing Tap via npm..."
   npm install -g @taprun/cli@latest 2>&1
-  setup_bridge_and_finish "$(which tap)"
+  PREFIX=$(npm prefix -g)
+  if [ -x "${PREFIX}/bin/tap" ]; then
+    setup_bridge_and_finish "${PREFIX}/bin/tap"
+  else
+    setup_bridge_and_finish "${PREFIX}/tap"
+  fi
   exit 0
 fi
 
@@ -53,7 +67,7 @@ if command -v brew >/dev/null 2>&1; then
   echo "Installing Tap via Homebrew..."
   brew tap LeonTing1010/tap 2>/dev/null
   brew install taprun 2>&1
-  setup_bridge_and_finish "$(which tap)"
+  setup_bridge_and_finish "$(brew --prefix taprun)/bin/tap"
   exit 0
 fi
 
@@ -90,18 +104,23 @@ mkdir -p "$INSTALL_DIR"
 # Download binary
 echo "  downloading ${BINARY}..."
 TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
 curl -fsSL "${BASE_URL}/${BINARY}" -o "${TMP}/tap"
 chmod +x "${TMP}/tap"
 
 # Verify checksum
 echo "  verifying checksum..."
 curl -fsSL "${BASE_URL}/SHA256SUMS" -o "${TMP}/SHA256SUMS"
-EXPECTED_SHA=$(grep "${BINARY}" "${TMP}/SHA256SUMS" | awk '{print $1}')
+EXPECTED_SHA=$(awk -v name="${BINARY}" '$2 == name {print $1}' "${TMP}/SHA256SUMS")
 if [ -z "$EXPECTED_SHA" ]; then
   echo "Error: checksum not found for ${BINARY} in SHA256SUMS"
   exit 1
 fi
-ACTUAL_SHA=$(shasum -a 256 "${TMP}/tap" | awk '{print $1}')
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL_SHA=$(sha256sum "${TMP}/tap" | awk '{print $1}')
+else
+  ACTUAL_SHA=$(shasum -a 256 "${TMP}/tap" | awk '{print $1}')
+fi
 if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
   echo "Error: checksum mismatch for ${BINARY}"
   echo "  expected: ${EXPECTED_SHA}"
@@ -109,10 +128,10 @@ if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
   exit 1
 fi
 
-# macOS: ad-hoc codesign
-if [ "$OS" = "macos" ]; then
-  xattr -cr "${TMP}/tap" 2>/dev/null || true
-  codesign --sign - --force "${TMP}/tap" 2>/dev/null || true
+# Keep the release bytes intact. Fail before replacing a working installation.
+if ! check_tap_version "${TMP}/tap"; then
+  echo "The verified download could not start on this system." >&2
+  exit 1
 fi
 
 # Install binary
@@ -122,21 +141,5 @@ else
   echo "  need sudo to install to ${BIN_DIR}"
   sudo mv "${TMP}/tap" "${BIN_DIR}/tap"
 fi
-
-# macOS Sequoia (15+): Gatekeeper may block. Detect and guide user.
-if [ "$OS" = "macos" ]; then
-  "${BIN_DIR}/tap" config list >/dev/null 2>&1 || {
-    echo ""
-    echo "  macOS blocked tap (this is normal for first install)."
-    echo ""
-    echo "  Opening System Settings — click 'Allow Anyway' next to tap, then re-run this installer."
-    echo ""
-    open "x-apple.systempreferences:com.apple.preference.security" 2>/dev/null || true
-    rm -rf "$TMP"
-    exit 0
-  }
-fi
-
-rm -rf "$TMP"
 
 setup_bridge_and_finish "${BIN_DIR}/tap"

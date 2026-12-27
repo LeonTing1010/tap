@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -184,4 +185,81 @@ test('a CLI tag can reuse the previous extension only when the package inputs ma
   assert.notEqual(check('v1.2.4').status, 0)
   git('tag', '-d', 'v1.2.3')
   assert.notEqual(check('v1.2.4').status, 0)
+})
+
+test('the installer verifies the selected executable before claiming success', { skip: process.platform === 'win32' }, t => {
+  const box = mkdtempSync(join(tmpdir(), 'tap-install-'))
+  t.after(() => rmSync(box, { recursive: true, force: true }))
+  const bin = join(box, 'commands')
+  const prefix = join(box, 'npm root')
+  mkdirSync(bin)
+  mkdirSync(join(prefix, 'bin'), { recursive: true })
+  const executable = (path, content) => writeFileSync(path, '#!/bin/sh\n' + content + '\n', { mode: 0o755 })
+  executable(join(bin, 'npm'), 'case "$1" in install) exit 0 ;; prefix) echo "$PREFIX" ;; *) exit 9 ;; esac')
+  executable(join(bin, 'tap'), 'echo 0.0.1')
+  executable(join(prefix, 'bin/tap'), [
+    'case "$*" in',
+    '  --version) echo "$VER" ;;',
+    '  "bridge setup") echo setup >> "$HOME/called" ;;',
+    '  *) exit 3 ;;',
+    'esac',
+  ].join('\n'))
+  const run = version => spawnSync('/bin/sh', [join(root, 'docs/install.sh')], {
+    encoding: 'utf8', cwd: box, env: { HOME: box, PREFIX: prefix, VER: version, PATH: bin + ':/bin:/usr/bin' },
+  })
+  const invalid = run('unknown')
+  assert.notEqual(invalid.status, 0)
+  assert.doesNotMatch(invalid.stdout, /Installed Tap/)
+  const valid = run('1.2.3')
+  assert.equal(valid.status, 0, valid.stderr)
+  assert.match(valid.stdout, /Installed Tap 1\.2\.3/)
+  assert.match(valid.stdout, /tap embed codex/)
+  assert.equal(readFileSync(join(box, 'called'), 'utf8'), 'setup\n')
+})
+
+test('a direct install checks the exact asset and preserves the verified bytes', { skip: process.platform === 'win32' }, t => {
+  const box = mkdtempSync(join(tmpdir(), 'tap-direct-'))
+  t.after(() => rmSync(box, { recursive: true, force: true }))
+  const bin = join(box, 'tools')
+  const dest = join(box, 'destination')
+  mkdirSync(bin)
+  mkdirSync(dest)
+  for (const tool of ['awk', 'chmod', 'grep', 'mkdir', 'mktemp', 'mv', 'rm']) {
+    const path = spawnSync('/bin/sh', ['-c', 'command -v ' + tool], {
+      encoding: 'utf8', env: { PATH: '/bin:/usr/bin' },
+    }).stdout.trim()
+    symlinkSync(path, join(bin, tool))
+  }
+  const executable = (name, script) => writeFileSync(join(bin, name), '#!/bin/sh\n' + script + '\n', { mode: 0o755 })
+  executable('uname', 'case "$1" in -m) echo arm64 ;; -s) echo Darwin ;; esac')
+  executable('curl', 'case "$2" in */tap-macos-arm64) /bin/cp "$HOME/candidate" "$4" ;; */SHA256SUMS) /bin/cp "$HOME/sums" "$4" ;; *) exit 6 ;; esac')
+  const checksum = spawnSync('/bin/sh', ['-c', 'command -v sha256sum || command -v shasum'], {
+    encoding: 'utf8', env: { PATH: '/bin:/usr/bin' },
+  }).stdout.trim()
+  symlinkSync(checksum, join(bin, checksum.split('/').at(-1)))
+  const source = readFileSync(join(root, 'docs/install.sh'), 'utf8')
+  assert.ok(source.includes('BIN_DIR="/usr/local/bin"'))
+  const installer = source.replace('BIN_DIR="/usr/local/bin"', 'BIN_DIR="$HOME/destination"')
+  const invoke = () => spawnSync('/bin/sh', ['-s'], {
+    encoding: 'utf8', cwd: box, env: { HOME: box, TMPDIR: box, PATH: bin }, input: installer,
+  })
+  const fixture = '#!/bin/sh\ncase "$*" in --version) echo 1.2.3 ;; "bridge setup") exit 0 ;; *) exit 2 ;; esac\n'
+  const sum = createHash('sha256').update(fixture).digest('hex')
+  writeFileSync(join(dest, 'tap'), 'previous')
+  writeFileSync(join(box, 'candidate'), fixture)
+  writeFileSync(join(box, 'sums'), sum + '  tap-macos-arm64-other\n')
+  assert.notEqual(invoke().status, 0)
+  assert.equal(readFileSync(join(dest, 'tap'), 'utf8'), 'previous')
+  for (const bad of ['#!/bin/sh\nexit 1\n', '#!/bin/sh\necho unknown\n']) {
+    writeFileSync(join(box, 'candidate'), bad)
+    writeFileSync(join(box, 'sums'), createHash('sha256').update(bad).digest('hex') + '  tap-macos-arm64\n')
+    assert.notEqual(invoke().status, 0)
+    assert.equal(readFileSync(join(dest, 'tap'), 'utf8'), 'previous')
+  }
+  writeFileSync(join(box, 'candidate'), fixture)
+  writeFileSync(join(box, 'sums'), sum + '  tap-macos-arm64\n')
+  const result = invoke()
+  assert.equal(result.status, 0, result.stderr)
+  assert.match(result.stdout, /Installed Tap 1\.2\.3/)
+  assert.equal(readFileSync(join(dest, 'tap'), 'utf8'), fixture)
 })
