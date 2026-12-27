@@ -64,7 +64,7 @@
           <div class="state-sub">The bridge starts with this extension's background worker. Keep a Chrome window open and retry.</div>
         </div>
       </div>
-      <p class="hint">If it keeps stopping, the host may have crashed — open <code>host.log</code> next to your <code>tap</code> binary (<code>which tap</code>) for the cause.</p>
+      <p class="hint">If it keeps stopping, the host may have crashed — open <code>host.log</code> next to the stable binary shown by <code>tap embed --verify</code>.</p>
       <div class="actions">
         <button class="retry">Retry</button>
         <a class="link" href="https://taprun.dev/install?utm_source=chrome-ext&utm_medium=extension&utm_campaign=popup-host-exited" target="_blank" rel="noopener">Learn more</a>
@@ -81,7 +81,7 @@
         </div>
       </div>
       <div class="code"><code>tap bridge setup</code><button class="copy" data-copy="tap bridge setup" title="Copy" aria-label="Copy">⧉</button></div>
-      <p class="hint">Fully quit Chrome (⌘Q) and re-open to clear the lockout, then Retry.</p>
+      <p class="hint">Quit Chrome completely, reopen it, then click Retry.</p>
       <div class="actions">
         <button class="retry">Retry</button>
         <a class="link" href="https://taprun.dev/install?utm_source=chrome-ext&utm_medium=extension&utm_campaign=popup-forbidden" target="_blank" rel="noopener">Learn more</a>
@@ -94,7 +94,7 @@
         <span class="dot dot-warn"></span>
         <div>
           <div class="state-title">Bridge in use by another profile</div>
-          <div class="state-sub">Taprun runs one bridge per machine; another Chrome profile holds it right now.</div>
+          <div class="state-sub">Taprun runs one bridge per user account; another Chrome profile holds it right now.</div>
         </div>
       </div>
       <p class="hint">Use Taprun in the profile that owns the bridge, or turn off the Taprun extension there, then Retry to take over.</p>

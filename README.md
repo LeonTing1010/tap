@@ -88,6 +88,8 @@ Now pick your runtime — **the extension is only needed to reuse your *live* lo
 - **Logged-in sites** (your bank / internal dashboard / Xiaohongshu / Zhihu) — just tell your agent **"set up tap for logged-in sites"** right in the chat. The **tap-setup** skill drives the whole bridge from the chat: it materializes the stable binary (from the engine `npx` already downloaded — no second download) and registers the native-messaging manifest, then opens the extension page. The single **[Add to Chrome](https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce)** click is the only step that isn't a chat action — it *is* the trust gate that lets Taprun reuse your existing login, and the in-flight call resumes automatically once it lands.
 - **Claude Desktop**: download [`tap.mcpb`](https://github.com/LeonTing1010/tap/releases/latest) and double-click.
 
+**Windows x64 and Chrome** require Tap 0.30.4 or later. In PowerShell, run `npx -y @taprun/cli@latest bridge setup`. Open the Taprun extension in your Chrome profile, then run `npx -y @taprun/cli@latest embed --verify`. All four checks should pass. Setup registers the host for your Windows account. Chrome also works on macOS and Linux. Native Linux Chromium and Brave are supported, with Snap and Flatpak excluded.
+
 <details>
 <summary><b>Other install paths</b> (brew · curl · manual MCP JSON · raw binaries)</summary>
 
@@ -108,7 +110,7 @@ Manual MCP config, if you'd rather write it yourself:
 | macOS (Apple Silicon) | [tap-macos-arm64](https://github.com/LeonTing1010/tap/releases/latest) |
 | macOS (Intel) | [tap-macos-x64](https://github.com/LeonTing1010/tap/releases/latest) |
 | Linux | [tap-linux-x64](https://github.com/LeonTing1010/tap/releases/latest) |
-| Windows | [tap-windows-x64.exe](https://github.com/LeonTing1010/tap/releases/latest) |
+| Windows x64 | [tap-windows-x64.exe](https://github.com/LeonTing1010/tap/releases/latest) |
 
 </details>
 

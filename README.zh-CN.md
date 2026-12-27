@@ -84,6 +84,8 @@ npx -y @taprun/cli embed cursor   # 或：vscode | claude-desktop | claude-code 
 - **需要登录的站点**（银行 / 内部后台 / 小红书 / 知乎）—— 直接在聊天里对 agent 说**「帮我给登录态站点 set up tap」**。**tap-setup** skill 会在聊天里把整条桥装好：从 `npx` 已下载的引擎里落位稳定二进制（**不会二次下载**）、写好 native-messaging manifest，然后打开扩展页面。唯一不是聊天动作的一步，就是那一下 **[Add to Chrome](https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce)** 点击 —— 它正是让 Taprun 能复用你现有登录态的信任闸；点完，进行中的调用自动续跑。
 - **Claude Desktop**：下载 [`tap.mcpb`](https://github.com/LeonTing1010/tap/releases/latest) 双击安装。
 
+**Windows x64 的 Chrome 桥接需要 Tap 0.30.4 或更高版本。** 在 PowerShell 中运行 `npx -y @taprun/cli@latest bridge setup`，用当前 Windows 账户注册本机宿主。打开 Chrome 中的 Taprun 扩展，然后运行 `npx -y @taprun/cli@latest embed --verify`，确认四项检查都通过。macOS 和 Linux 也支持 Chrome。Linux 还支持原生安装的 Chromium 和 Brave，暂不支持 Snap 和 Flatpak 版本。
+
 <details>
 <summary><b>其他安装方式</b>（brew · curl · 手写 MCP JSON · 原始二进制）</summary>
 
@@ -104,7 +106,7 @@ npx -y @taprun/cli --version                    # 零安装（任何 Node 环境
 | macOS（Apple Silicon） | [tap-macos-arm64](https://github.com/LeonTing1010/tap/releases/latest) |
 | macOS（Intel） | [tap-macos-x64](https://github.com/LeonTing1010/tap/releases/latest) |
 | Linux | [tap-linux-x64](https://github.com/LeonTing1010/tap/releases/latest) |
-| Windows | [tap-windows-x64.exe](https://github.com/LeonTing1010/tap/releases/latest) |
+| Windows x64 | [tap-windows-x64.exe](https://github.com/LeonTing1010/tap/releases/latest) |
 
 </details>
 

@@ -13,7 +13,7 @@ name: release-smoke
 # What it does NOT cover: brew install (no longer smoke-tested in CI — the
 # brew-smoke.yml + cli-drift.yml drift crons were removed as unnecessary at
 # current scale; the brew formula is still auto-bumped by core/release.yml).
-# Curl install.sh path likewise deferred. Windows skipped (not in release matrix).
+# This workflow exercises the npm channel on all three operating systems.
 on:
   release:
     types: [published]
@@ -59,9 +59,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Keep the shell fixture and version file LF-terminated
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
@@ -70,4 +74,22 @@ jobs:
         timeout-minutes: 3
         env:
           EXPECTED: ${{ needs.published.outputs.version }}
+        shell: bash
         run: bash test/release-smoke/check.sh "$EXPECTED"
+      - name: Verify the Windows npm package installs a stable Chrome host
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          EXPECTED: ${{ needs.published.outputs.version }}
+        run: |
+          npx.cmd -y @taprun/cli@latest bridge setup
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $name = 'dev.taprun.daemon'
+          $key = Get-Item -LiteralPath "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$name"
+          $manifest = Get-Content -LiteralPath $key.GetValue('') -Raw | ConvertFrom-Json
+          if ($manifest.name -ne $name -or $manifest.type -ne 'stdio') { throw 'Invalid host manifest' }
+          if ($manifest.allowed_origins.Count -ne 1 -or $manifest.allowed_origins[0] -cne 'chrome-extension://llcidejeoobdegbkolbjhfoeckphldce/') { throw 'Unexpected extension ID' }
+          if ($manifest.path -ne (Join-Path $env:USERPROFILE '.tap\bin\tap.exe')) { throw 'Expected a stable Tap executable outside the npx cache' }
+          $version = & $manifest.path --version
+          if ($LASTEXITCODE -or $version -ne $env:EXPECTED) { throw 'Wrong Windows host version' }
+          Write-Host "Verified Chrome host $version in HKCU"
