@@ -87,6 +87,8 @@ version: "0.30.3"
 install:
   embed: "npx -y @taprun/cli embed claude-code"
   npx: "npx -y @taprun/cli --version"
+  bridge_setup: "npx -y @taprun/cli@latest bridge setup"
+  bridge_verify: "npx -y @taprun/cli@latest embed --verify"
   curl: "curl -fsSL https://taprun.dev/install.sh | sh"
   brew: "brew install LeonTing1010/tap/taprun"
   mcp_config_json: |

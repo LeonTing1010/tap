@@ -26,16 +26,22 @@
 
 不用 Claude Code 插件时（Cursor / VS Code / Cline / Windsurf，或想手动）：
 
-```bash
-# 1. 装稳定二进制（首次连接时会自动补好扩展桥，无需手动 bridge setup）
-brew install LeonTing1010/tap/taprun     # 或： curl -fsSL https://taprun.dev/install.sh | sh
-tap embed claude-code                      # 或： codebuddy | cursor | vscode | claude-desktop
+安装 Node.js 后，在 PowerShell 或终端里运行下面的命令。请把 `cursor` 换成实际使用的客户端，按输出提示完成接入。
+
+```sh
+npx -y @taprun/cli@latest embed cursor
 ```
 
-**2.**（仅登录态网站）从 Chrome 应用店点一下装扩展 —— 唯一必须你亲手点的一步（信任边界，认证全用浏览器里已有登录态，Tap 从不索取或传输凭证）：
-`https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce`
+### 需要使用已登录的 Chrome 时
 
-出任何问题，一条命令自检：`tap embed --verify`（`binary → NM manifest → extension → bridge` 四级，绿到哪查到哪）。
+支持 Windows x64、macOS 和 Linux 上的 Chrome。Linux 还支持原生安装的 Chromium 和 Brave，暂不支持 Snap 和 Flatpak。Windows 需要 Tap 0.30.4 或更高版本，并允许当前用户运行 Windows PowerShell 和使用 Chrome 原生消息。
+
+1. 在目标 Chrome 个人资料中安装 [Taprun 扩展](https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce)。已安装的用户可以直接升级 CLI。
+2. 使用与 Chrome 相同的系统账户运行 `npx -y @taprun/cli@latest bridge setup`。升级前用过旧版 Windows CLI 的用户也要执行这一步。
+3. 打开 Chrome 工具栏上的 Taprun，确认显示 **Connected**。运行 `npx -y @taprun/cli@latest embed --verify`，确认可执行文件、宿主注册、扩展和实时连接四项都通过。
+4. 再用只读任务检查目标账户或日期是否正确。桥接连通只说明浏览器可用，业务结果需要单独验证。
+
+[Windows 安装与升级](https://taprun.dev/install#windows) · [发布记录](https://taprun.dev/changelog.html#v0-30-4)
 
 > 判断技能（下面的 `SKILL.md`）在**方式一**里随插件自动装好，无需手动。走方式二时，支持 Agent Skills 的 host（Claude Code）可把下面 `SKILL.md` 原样写到 `~/.claude/skills/tap-capture-replay/SKILL.md`。
 
@@ -99,7 +105,7 @@ metadata:
 1. **接入 + 装技能（Claude Code,一条链,agent 自己跑）**：跑 `claude plugin marketplace add LeonTing1010/taprun`,再跑 `claude plugin install tap@taprun`（都是 CLI,agent 可直接执行；MCP server + tap-capture-replay 技能一起装好——**这是 Cloudflare prompt.md 的做法,比 `claude mcp add` 好,因为顺带带上判断技能**）。装完提示用户发 `/reload-plugins` 连上 MCP（slash 命令 agent 代不了）。
    - 其他 host（Cursor / VS Code / Cline / Windsurf）或机器无 `claude` CLI → 跑 `npx -y @taprun/cli embed <cursor|vscode|claude-desktop>`,把它打印的一键链接/JSON 交给用户,提示重启 host。
 2. **验证**：让 agent 调 `capture { url: "https://news.ycombinator.com" }`（仅预览），拿到 `inspection.source_class` 即公开页链路通。
-3. **仅当用户要做登录态网站**：让用户 `brew install LeonTing1010/tap/taprun`（或 curl 装），跑 `tap embed claude-code`，并从应用店点装扩展 `https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce`；`tap embed --verify` 应四级全绿。
+3. **需要登录态网站时**，按上面的 Chrome 安装步骤注册本机宿主。让用户自行确认扩展安装，然后执行 `npx -y @taprun/cli@latest embed --verify`。逐项报告未通过的检查。
 4. **判断层**：走插件路（Claude Code）已随 `tap` 插件自动装好,跳过。仅当走 embed / 其他 host 时——支持 Agent Skills 就把上面 `SKILL.md` 原样写到 `~/.claude/skills/tap-capture-replay/SKILL.md`；不支持就把「何时用 Tap」记入本会话准则。
 
 汇报：MCP 已接入、冒烟 `source_class`、（若装了）扩展四级自检结果、一句引导 ——「告诉我你每天/每周都要在哪个登录网站上重复做什么，我把它录成一个零 token 的重放。」

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
@@ -42,4 +42,25 @@ esac
     assert.notEqual(run('1.2.3', rows), 0)
   }
   assert.equal(run('1.2.3', [init, list], 19), 19)
+})
+
+test('the website uses the Windows release smoke command and a separate connection check', () => {
+  const read = path => readFileSync(join(root, path), 'utf8')
+  const cli = read('docs/_data/cli.yml')
+  const workflow = read('.github/workflows/release-smoke.yml')
+  const commands = { bridge_setup: 'bridge setup', bridge_verify: 'embed --verify' }
+  for (const [key, args] of Object.entries(commands)) {
+    const command = `npx -y @taprun/cli@latest ${args}`
+    assert.ok(cli.includes(`  ${key}: "${command}"`))
+    if (key === 'bridge_setup') assert.ok(workflow.includes(command.replace('npx ', 'npx.cmd ')))
+    for (const file of ['index.html', 'install.html', 'changelog.html']) {
+      const page = read('docs/' + file)
+      assert.match(page, /^---\r?\n/, file + ' requires Jekyll front matter')
+      assert.ok(page.includes(`{{ site.data.cli.install.${key} }}`), file)
+    }
+    for (const file of ['llms.txt', 'skill-setup.md']) {
+      assert.ok(read('docs/' + file).includes(command), file)
+    }
+  }
+  assert.ok(read('docs/install.html').includes('id="windows"'))
 })

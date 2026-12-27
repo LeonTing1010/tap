@@ -1,3 +1,5 @@
+---
+---
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,17 +20,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Changelog — Taprun</title>
-<meta name="description" content="Taprun release notes. v{{ site.data.cli.version }} shipped userspace-via-standards: bare `tap` defaults to stdio MCP, plan files self-declare $schema, full release pipeline auto-publishes to MCP Registry via OIDC.">
+<meta name="description" content="Taprun v{{ site.data.cli.version }} release notes, including the Chrome bridge for Windows x64, setup checks and more reliable replay results.">
 <meta name="keywords" content="taprun changelog, taprun release notes, taprun version history, taprun v{{ site.data.cli.version }}, chrome extension taprun updates, taprun MCP fixes">
 <link rel="canonical" href="https://taprun.dev/changelog.html">
 <meta property="og:title" content="Changelog — Taprun">
-<meta property="og:description" content="Release notes for every Taprun version. The story of every fix, written in one sentence each.">
+<meta property="og:description" content="Windows Chrome support and more reliable replay checks. See what changed and how to upgrade.">
 <meta property="og:url" content="https://taprun.dev/changelog.html">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://taprun.dev/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Changelog — Taprun">
-<meta name="twitter:description" content="Release notes for every Taprun version.">
+<meta name="twitter:description" content="Taprun releases, fixes and upgrade instructions.">
 <meta name="twitter:image" content="https://taprun.dev/social-preview.png">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='105' cy='115' r='55' fill='%23FFFFFF'/%3E%3Ccircle cx='85' cy='70' r='45' fill='%23FFFFFF'/%3E%3Cellipse cx='75' cy='32' rx='15' ry='22' fill='%23EF4444'/%3E%3Cellipse cx='90' cy='30' rx='12' ry='20' fill='%23DC2626'/%3E%3Cellipse cx='103' cy='35' rx='10' ry='16' fill='%23B91C1C'/%3E%3Cpath d='M 55 68 L 8 75 L 55 85 Z' fill='%23FBBF24'/%3E%3Cpath d='M 55 85 L 8 75 L 12 82 Z' fill='%23D97706'/%3E%3Ccircle cx='70' cy='65' r='14' fill='%231F2937'/%3E%3Ccircle cx='66' cy='61' r='5' fill='%23FFFFFF'/%3E%3Ccircle cx='74' cy='68' r='2.5' fill='%23FFFFFF'/%3E%3Cellipse cx='50' cy='78' rx='8' ry='5' fill='%23FECACA' opacity='0.8'/%3E%3Cellipse cx='125' cy='115' rx='35' ry='30' fill='%23818CF8'/%3E%3Cellipse cx='125' cy='115' rx='25' ry='20' fill='%236366F1'/%3E%3Ccircle cx='95' cy='130' r='25' fill='%23F9FAFB'/%3E%3Cpath d='M 145 140 L 175 185 L 155 180 L 140 145 Z' fill='%23818CF8'/%3E%3Cpath d='M 150 145 L 180 190 L 162 185 L 148 150 Z' fill='%236366F1'/%3E%3C/svg%3E">
@@ -41,7 +43,7 @@
   "@context": "https://schema.org",
   "@type": "CollectionPage",
   "name": "Taprun Changelog",
-  "description": "Release notes for every Taprun version.",
+  "description": "Taprun releases, fixes and upgrade instructions.",
   "url": "https://taprun.dev/changelog.html",
   "isPartOf": { "@type": "WebSite", "name": "Taprun", "url": "https://taprun.dev/" },
   "about": { "@type": "SoftwareApplication", "name": "Taprun", "url": "https://taprun.dev/", "softwareVersion": "{{ site.data.cli.version }}", "applicationCategory": "DeveloperApplication", "operatingSystem": "macOS, Linux, Windows" }
@@ -80,6 +82,7 @@ ul li::before { content: '→'; position: absolute; left: 0; top: 0; color: var(
 ul li strong { color: var(--text); font-weight: 600; }
 
 .version-highlight { font-size: 17px; color: var(--text); line-height: 1.55; margin: 20px 0 28px; padding: 20px 24px 22px; border-left: 3px solid var(--signal); background: rgba(180, 240, 58, 0.05); }
+.version-block { scroll-margin-top: 5rem; overflow-wrap: anywhere; }
 .version-highlight strong { color: var(--signal); font-weight: 600; }
 
 hr { border: none; border-top: 1px solid var(--ink-rule); margin: 72px 0 48px; position: relative; overflow: visible; }
@@ -112,9 +115,32 @@ hr::before { content: '◆ ◆ ◆'; position: absolute; left: 50%; top: -0.7em;
 </header>
 
 <main class="container">
-<div class="kicker">Edition Log · One Sentence Per Fix</div>
+<div class="kicker">Releases and upgrade notes</div>
 <h1>Change<em>log</em></h1>
-<p class="meta-intro">Every Taprun release, written as if for a typesetter. For full technical notes on each version, see the <a href="https://github.com/LeonTing1010/tap/releases">GitHub releases page</a>.</p>
+<p class="meta-intro">Selected changes for Taprun users. Find all versions and download checksums on <a href="https://github.com/LeonTing1010/tap/releases">GitHub Releases</a>.</p>
+
+<div class="version-block" id="v0-30-4">
+<h2><a href="https://github.com/LeonTing1010/tap/releases/tag/v0.30.4">v0.30.4</a> <span class="date">December 27, 2026</span></h2>
+<div class="version-highlight">
+<strong>Use your Chrome profile on Windows x64.</strong> Previous Windows releases provided the CLI. This release adds the connection between the local CLI and the Chrome extension.
+</div>
+<ul>
+<li>Run <code>{{ site.data.cli.install.bridge_setup }}</code> in PowerShell. Open the Taprun extension, then run <code>{{ site.data.cli.install.bridge_verify }}</code>. All four checks should pass.</li>
+<li>Setup repairs an outdated registry entry even if the manifest file is already correct. The native host uses a local Windows named pipe and starts on demand.</li>
+<li>Chrome is supported on Windows x64, macOS and Linux. Native Linux Chromium and Brave also work. See the <a href="/install#windows">upgrade guide</a> and <a href="https://github.com/LeonTing1010/tap/issues/7">remaining browser requests</a>.</li>
+</ul>
+</div>
+
+<div class="version-block" id="v0-30-3">
+<h2><a href="https://github.com/LeonTing1010/tap/releases/tag/v0.30.3">v0.30.3</a> <span class="date">December 27, 2026</span></h2>
+<div class="version-highlight">
+<strong>Check the result before saving it.</strong> A successful HTTP request can return a challenge page. Flows can check the expected destination and required content before delivering a file.
+</div>
+<ul>
+<li>Replay preserves fields with hyphens regardless of the response key order. This fixes the missing <code>dist-tags</code> value in the <a href="https://github.com/LeonTing1010/tap/issues/35">npm release check</a>.</li>
+<li>Use a verification step for writes. An unconfirmed change needs a read-back before you decide whether to retry.</li>
+</ul>
+</div>
 
 <div class="version-block">
 <h2><a href="https://www.npmjs.com/package/@taprun/spec">npm ecosystem — @taprun/spec 1.6.0 · @taprun/from-stagehand 1.0.0</a> <span class="date">June 25, 2026</span></h2>
@@ -131,7 +157,7 @@ hr::before { content: '◆ ◆ ◆'; position: absolute; left: 50%; top: -0.7em;
 <div class="version-block">
 <h2><a href="https://github.com/LeonTing1010/tap/releases/tag/v0.16.3">v0.16.0 – v0.16.3</a> <span class="date">May 13, 2026</span></h2>
 <div class="version-highlight">
-<strong>Extension transport: WebSocket → Native Messaging.</strong> The extension no longer reaches the CLI via <code>ws://127.0.0.1:9333</code>; it speaks to a Chrome-managed native-messaging host over OS-supervised stdio. No localhost port is opened; the host is launched on demand and dies when the extension disconnects. PoC validated for 19m30s sustained port, 2.1ms graceful EOF, and clean shutdown across three failure modes. First-run flow gains a one-time <code>tap bridge setup --extension-id &lt;id&gt;</code> step that writes the native-host manifest into Chrome's profile directory; the popup walks new users through it.
+<strong>Extension transport: WebSocket → Native Messaging.</strong> The extension no longer reaches the CLI via <code>ws://127.0.0.1:9333</code>; it speaks to a Chrome-managed native-messaging host over OS-supervised stdio. No localhost port is opened; the host is launched on demand and dies when the extension disconnects. PoC validated for 19m30s sustained port, 2.1ms graceful EOF, and clean shutdown across three failure modes. Legacy installs used a manually supplied extension ID. Current releases pin that ID and use <code>tap bridge setup</code>; the popup walks new users through it.
 </div>
 <h3>Changes</h3>
 <ul>

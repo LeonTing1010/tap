@@ -156,6 +156,18 @@ curl -fsSL https://taprun.dev/install.sh | sh # permanent binary (macOS / Linux)
 brew install LeonTing1010/tap/taprun          # macOS / Linux via Homebrew
 ```
 
+### Connect Chrome for logged-in tasks
+
+The Chrome bridge works on Windows x64 with Tap 0.30.4 or later, macOS and Linux. Linux also supports native Chromium and Brave. Snap and Flatpak packages are excluded. Windows needs Windows PowerShell and permission to register a per-user native host.
+
+1. Install the Taprun extension in the intended Chrome profile.
+2. Run `npx -y @taprun/cli@latest bridge setup` under the same user account.
+3. Open the Taprun toolbar popup and run `npx -y @taprun/cli@latest embed --verify`. Check that the binary, host registration, extension and live bridge all pass.
+4. Check a task-specific result separately. For example, verify that an export contains rows for the requested date and account. A successful HTTP response can contain a login page.
+
+Windows upgrade instructions: https://taprun.dev/install#windows
+Release notes: https://taprun.dev/changelog.html#v0-30-4
+
 ## Connect to any MCP host
 
 Add to your MCP host config (Claude Desktop / Claude Code / Cursor / Cline / Continue / Zed / VS Code):

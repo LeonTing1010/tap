@@ -7,12 +7,12 @@ robots: "index,follow"
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Install Taprun — Browser MCP for Chrome × your AI agent (60 seconds)</title>
-<meta name="description" content="Finish setting up the Taprun Chrome extension. One command (`tap bridge setup`) registers the Chrome Native Messaging manifest so the extension can launch the tap CLI on your machine on demand — no localhost port, no background service. Then optionally wire your AI agent (Claude Code, Cursor, Windsurf).">
+<title>Install Taprun for Chrome on Windows, macOS and Linux</title>
+<meta name="description" content="Install the Chrome extension, register the local Taprun host and verify the connection. Includes Windows x64 upgrade steps, macOS and Linux setup, and MCP configuration.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://taprun.dev/install">
-<meta property="og:title" content="Install Taprun — Browser MCP for Chrome × your AI agent">
-<meta property="og:description" content="One command registers the native-messaging bridge. Then optionally hook it to your AI agent (Claude Code, Cursor, Windsurf) or run taps from the terminal.">
+<meta property="og:title" content="Install Taprun for Chrome on Windows, macOS and Linux">
+<meta property="og:description" content="Register and verify the Chrome bridge, then connect an MCP client or run saved tasks from the terminal.">
 <meta property="og:url" content="https://taprun.dev/install">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://taprun.dev/social-preview.png">
@@ -278,6 +278,14 @@ robots: "index,follow"
     font-family: var(--font-mono); font-size: 13px;
   }
   .recovery .fix-cmd code { flex: 1; color: var(--text); background: none; white-space: nowrap; overflow-x: auto; }
+  .steps code, .recovery code { overflow-wrap: anywhere; }
+  #windows { scroll-margin-top: 6rem; }
+  @media (max-width: 520px) {
+    .step { padding: 22px 16px 16px; overflow-wrap: anywhere; }
+    .step-num { top: 22px; left: 16px; }
+    .step h2 { margin-left: 40px; min-height: 30px; }
+    .step pre { white-space: pre-wrap; }
+  }
   .recovery .copy-btn {
     background: var(--amber); color: var(--ink); border: 0;
     padding: 6px 12px; border-radius: 0;
@@ -316,8 +324,8 @@ robots: "index,follow"
     <h2>Bridge not running — let's wake it up</h2>
     <p class="symptom">Chrome's native messaging is alive but the local host process exited. The bridge launches on demand via Chrome's <code class="inline">connectNative</code> — you don't start it manually; the popup's <strong>Retry</strong> button does that. If retries fail, the host is crashing on startup.</p>
     <div class="fix-cmd">
-      <code>npx -y @taprun/cli@latest embed --verify</code>
-      <button class="copy-btn" data-copy="npx -y @taprun/cli@latest embed --verify">Copy</button>
+      <code>{{ site.data.cli.install.bridge_verify }}</code>
+      <button class="copy-btn" data-copy="{{ site.data.cli.install.bridge_verify }}">Copy</button>
     </div>
     <ol>
       <li>Check the stable binary path and the native host registration. If either check fails, repeat step 1 below.</li>
@@ -331,8 +339,8 @@ robots: "index,follow"
     <h2>Chrome is refusing to launch the bridge</h2>
     <p class="symptom">Either (a) the native-messaging manifest is missing or points at the wrong extension ID, or (b) Chrome's anti-DoS blocklist kicked in after the host crashed several times in a row.</p>
     <div class="fix-cmd">
-      <code>tap bridge setup</code>
-      <button class="copy-btn" data-copy="tap bridge setup">Copy</button>
+      <code>{{ site.data.cli.install.bridge_setup }}</code>
+      <button class="copy-btn" data-copy="{{ site.data.cli.install.bridge_setup }}">Copy</button>
     </div>
     <ol>
       <li>Run the command above — it re-writes the native-messaging manifest with the right extension ID.</li>
@@ -344,13 +352,13 @@ robots: "index,follow"
 
   <section id="recovery-unknown" class="recovery" hidden>
     <h2>Bridge connection error — let's diagnose</h2>
-    <p class="symptom">The popup got a connection error that doesn't match any known failure mode. The diagnostic command below prints which side is unhappy.</p>
+    <p class="symptom">Chrome reported a connection error. The diagnostic command below prints which side is unhappy.</p>
     <div class="fix-cmd">
-      <code>tap bridge status</code>
-      <button class="copy-btn" data-copy="tap bridge status">Copy</button>
+      <code>{{ site.data.cli.install.bridge_verify }}</code>
+      <button class="copy-btn" data-copy="{{ site.data.cli.install.bridge_verify }}">Copy</button>
     </div>
     <ol>
-      <li>Run the command above and read the output. It checks the CLI install, the daemon socket, and the native-messaging manifest in one pass.</li>
+      <li>Check the executable, native host registration, extension and live connection.</li>
       <li>If the manifest is missing: <code class="inline">tap bridge setup</code>.</li>
       <li>If the bridge isn't running: reload the Tap extension in Chrome (<code class="inline">chrome://extensions</code>) — the browser starts the host on demand; there is no separate daemon to start.</li>
       <li>Still stuck? Share the failed checks from <code class="inline">tap embed --verify</code> in an issue. Remove personal paths first.</li>
@@ -358,9 +366,9 @@ robots: "index,follow"
   </section>
 
   <section class="hero">
-    <div class="badge-status"><span class="dot"></span> Extension installed · bridge not registered</div>
+    <div class="badge-status"><span class="dot"></span> Chrome extension · Setup</div>
     <h1>Connect the extension to <span class="hl">your browser</span>.</h1>
-    <p class="lede">The Taprun extension talks to a CLI on your machine through Chrome Native Messaging — an OS-supervised channel, no network port. After a one-time setup, Chrome launches the bridge on demand whenever you trigger a tap. Pick up the commands from the Tap popup, or copy them from here.</p>
+    <p class="lede">Install the <a href="https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce">Taprun extension</a> in the Chrome profile you want to use. It starts a local host on demand. Register that host once, then check the connection.</p>
   </section>
 
   <section class="steps">
@@ -370,11 +378,15 @@ robots: "index,follow"
       <h2>Install the CLI and register the bridge</h2>
       <div class="step-targets">Chrome · Windows x64 / macOS / Linux</div>
       <p>With Node.js installed, run this command in PowerShell or Terminal. It registers the Taprun host for your user account. Windows requires Tap 0.30.4 or later.</p>
-<pre><span class="k">npx -y @taprun/cli@latest bridge setup</span></pre>
+<pre><span class="k">{{ site.data.cli.install.bridge_setup }}</span></pre>
       <p>Open Chrome and click the Taprun toolbar icon. Click <strong>Retry</strong> if the popup was already open. Then verify the connection.</p>
-<pre><span class="k">npx -y @taprun/cli@latest embed --verify</span></pre>
-      <p>Look for <span class="badge-illustration green">Connected to local bridge</span> in the popup and four passing checks in the terminal. The connection lasts while the extension is active.</p>
+<pre><span class="k">{{ site.data.cli.install.bridge_verify }}</span></pre>
+      <p>Look for <span class="badge-illustration green">Connected</span> in the popup and four passing checks in the terminal. The connection lasts while the extension is active.</p>
       <p>If you already have the CLI on your PATH, run <code>tap bridge setup</code> and <code>tap embed --verify</code>. For a downloaded Windows binary, keep it in a permanent folder and use <code>.\tap-windows-x64.exe</code> in place of <code>tap</code>.</p>
+      <h3 id="windows">Windows setup and upgrades</h3>
+      <p>Use Chrome on Windows x64 with Windows PowerShell available. If you used Tap 0.30.3 or earlier, repeat the setup command above to install the current host. The existing Chrome extension can stay installed. If PowerShell cannot run <code>npx.ps1</code>, use <code>npx.cmd</code> for both commands.</p>
+      <p>Setup registers the host for your account under <code>HKCU</code>. Chrome starts it on demand. If another Chrome profile is connected, close it before retrying in this profile. If your organization restricts native messaging or PowerShell, check with your administrator.</p>
+      <p><a href="/changelog.html#v0-30-4">What changed in 0.30.4</a> · <a href="https://github.com/LeonTing1010/tap/issues/7">Other browser requests</a></p>
       <details>
         <summary>Other install options for macOS and Linux</summary>
 <pre><span class="k">{{ site.data.cli.install.brew }}</span>
@@ -413,8 +425,8 @@ robots: "index,follow"
     <h2>Verify it worked</h2>
     <ol>
       <li>Click the Taprun icon in your Chrome toolbar.</li>
-      <li>Connected: <span class="badge-illustration green">Connected to local bridge</span></li>
-      <li>Still red? The popup tells you which failure mode you hit:
+      <li>The popup should show <span class="badge-illustration green">Connected</span>.</li>
+      <li>If the connection fails, follow the message in the popup.
         <ul style="margin-top: 8px;">
           <li><strong>Setup required</strong> → Run <code>tap bridge setup</code> as described in step 1.</li>
           <li><strong>Bridge not running</strong> → the extension's service worker isn't active. Make sure a Chrome window is open and click the Taprun toolbar icon. If it persists, check <code>host.log</code> next to the <code>tap</code> binary for a host crash.</li>
@@ -465,7 +477,7 @@ robots: "index,follow"
 
   <section class="footer-cta">
     <h2>While you're here</h2>
-    <p>Taprun is open source. The faster the engine ships, the more login-required sites the extension can drive.</p>
+    <p>The Chrome extension and public specification are on GitHub. Include your OS, browser and Tap version when reporting an issue.</p>
     <div class="cta-row">
       <a class="cta-btn primary" href="https://github.com/LeonTing1010/tap?utm_source=install&amp;utm_medium=cta&amp;utm_campaign=disconnect-recovery" rel="noopener">★ Star on GitHub</a>
       <a class="cta-btn" href="/blog/?utm_source=install&amp;utm_medium=cta&amp;utm_campaign=disconnect-recovery">Read the blog</a>

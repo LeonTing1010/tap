@@ -61,7 +61,7 @@
   "codeRepository": "https://github.com/LeonTing1010/tap",
   "keywords": ["local-first", "browser automation", "MCP", "tap protocol", "forge", "deterministic automation", "Chrome extension", "Playwright alternative", "browser-use alternative", "Stagehand alternative", "verify", "snapshot", "drift detection"],
   "offers": [
-    {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free, MIT-licensed engine: @taprun/spec 1.6, {{ site.data.cli.counts.npm_packages }} npm packages, Chrome extension, tap CLI ({{ site.data.cli.verbs.capture.name }}/{{ site.data.cli.verbs.verify.name }}/{{ site.data.cli.verbs.mark.name }} + saved-tap run), {{ site.data.cli.counts.community_taps }}+ community taps. Paid done-for-you service (recurring portal pulls) is $99/month — see /pricing.html."}
+    {"@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free CLI, Chrome extension and public specification, {{ site.data.cli.counts.npm_packages }} npm packages ({{ site.data.cli.verbs.capture.name }}/{{ site.data.cli.verbs.verify.name }}/{{ site.data.cli.verbs.mark.name }} + saved-tap run), {{ site.data.cli.counts.community_taps }}+ community taps. Paid done-for-you service (recurring portal pulls) is $99/month — see /pricing.html."}
   ]
 }
 </script>
@@ -666,7 +666,9 @@ code, pre { font-family: var(--font-mono); }
 @media (max-width: 980px) { .how-grid { grid-template-columns: 1fr; } }
 
 .how-step {
-  padding: 48px 40px 56px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 48px clamp(18px, 5vw, 40px) 56px;
   border-right: 1px solid var(--ink-rule);
   position: relative;
   transition: background 0.3s;
@@ -725,7 +727,7 @@ code, pre { font-family: var(--font-mono); }
 }
 .receipt-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 24px;
   align-items: start;
 }
@@ -915,16 +917,18 @@ code, pre { font-family: var(--font-mono); }
 
 .install-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0;
   margin-bottom: 0;
   border-bottom: 1px solid var(--ink-rule);
 }
+.install-grid > * { min-width: 0; }
 .install-tab {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 14px 22px;
+  padding: 14px 12px;
   background: transparent;
   border: none;
   color: var(--text-muted);
@@ -943,7 +947,8 @@ code, pre { font-family: var(--font-mono); }
   background: var(--ink-soft);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-top: none;
-  padding: 26px;
+  padding: 54px 22px 22px;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.7;
@@ -953,7 +958,8 @@ code, pre { font-family: var(--font-mono); }
 .install-pane .cmd { color: #d3d7dd; }
 .install-pane .comment { color: var(--text-muted); }
 .install-pane .pane { display: none; }
-.install-pane .pane.active { display: block; }
+.install-pane .pane.active { display: block; white-space: pre-wrap; }
+.install-pane .comment { display: block; margin-top: 6px; }
 
 .install-step {
   margin-bottom: 32px;
@@ -1192,7 +1198,7 @@ footer {
     <h1>Your agent's action layer — in your own <span class="accent">logged-in browser.</span></h1>
 
     <p class="hero-deck">
-      <strong>Your agent is the brain; Taprun is the hands.</strong> It drives your <em>real, already-logged-in</em> Chrome to do the work clean APIs and cloud agents can't reach — the login-gated, exception-heavy, compliance-critical <em>last 20%</em> every automation stalls on: OTP-gated pages, Cloudflare Turnstile checkpoints, logged-in dashboards. Your agent compiles the task <em>once</em> into a deterministic <code>.plan.json</code>; from then on it replays at <strong>zero tokens, credentials never leaving your machine</strong> — and closes the loop: act, verify the effect, re-run on drift. The Chrome extension is the bridge — add it below.
+      Teach your agent a recurring task once. Taprun replays it in your own Chrome profile on <strong>Windows x64, macOS or Linux</strong> without a model call on each run. When you automate a report, add checks for the account and date so a login page can’t pass for the file you wanted.
     </p>
 
     <div class="hero-cta">
@@ -1201,7 +1207,7 @@ footer {
         Add to Chrome — free <span class="arrow">→</span>
       </a>
       <a href="#install" class="btn-ghost">
-        Or install the CLI (npm · brew · curl) ↓
+        Set up the CLI and bridge ↓
       </a>
       <a href="https://github.com/LeonTing1010/tap?ref=taprun.dev" class="btn-ghost" style="display:inline-flex;align-items:center;gap:8px;" onclick="showStarToast(event)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="opacity:0.8;"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
@@ -1605,31 +1611,33 @@ footer {
 </script>
 <section class="section install-section" id="install">
   <div class="container">
-    <div class="section-label reveal">Two minutes, one terminal</div>
-    <h2 class="reveal delay-1">Then it's <em>yours</em>.</h2>
+    <div class="section-label reveal">Setup · v{{ site.data.cli.version }}</div>
+    <h2 class="reveal delay-1">Connect your <em>Chrome</em>.</h2>
     <p class="section-deck reveal delay-2">
-      No account. No API key handed to a vendor. No telemetry to opt out of. Install, connect your MCP host, run.
+      Install the <a href="https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce" style="color:var(--signal)">Taprun extension</a> in the profile you want to use. With Node.js installed, run the bridge command in PowerShell or Terminal.
     </p>
 
     <div class="install-grid">
       <div class="install-side reveal delay-3">
         <div class="install-step">
-          <h4>Install</h4>
-          <p>One curl line, or your favourite package manager.<span class="small">Mac · Linux · Windows · all signed.</span></p>
+          <h4>Register the local host</h4>
+          <p>Chrome works on Windows x64, macOS and Linux.<span class="small">On Linux, native Chromium and Brave also work. See the <a href="/install#windows" style="color:var(--signal)">Windows setup and upgrade guide</a>.</span></p>
         </div>
         <div class="install-step">
-          <h4>Connect MCP</h4>
-          <p>Point Claude Code, Cursor, or any MCP host at <code>taprun mcp stdio</code>.<span class="small">Taprun appears as 12 tools across 3 namespaces.</span></p>
+          <h4>Check the connection</h4>
+          <p>Click the Taprun icon in Chrome. Look for <strong>Connected</strong>, then run the command under Verify.<span class="small">The four checks cover the executable, host registration, extension and live connection.</span></p>
         </div>
         <div class="install-step">
-          <h4>Capture your first tap</h4>
-          <p><code>tap capture</code> a URL with intent — and you have a deterministic, replay-forever plan.<span class="small">Example tap pages at <a href="/taps/" style="color:var(--signal); border-bottom: 1px solid var(--signal)">/taps</a>; nightly-verified claims at <a href="https://github.com/LeonTing1010/tap-skills" style="color:var(--signal); border-bottom: 1px solid var(--signal)">tap-skills</a>.</span></p>
+          <h4>Connect your agent</h4>
+          <p>Use the MCP config or point your agent at <code>{{ site.data.cli.mcp.stdio }}</code> if Tap is on your PATH.<span class="small">Your agent can call <code>capture</code>, <code>run</code>, <code>verify</code> and <code>mark</code>. <a href="/install" style="color:var(--signal)">See setup instructions →</a></span></p>
         </div>
       </div>
 
       <div class="reveal delay-4">
         <div class="install-tabs">
-          <button class="install-tab active" data-tab="embed">one-step</button>
+          <button class="install-tab active" data-tab="bridge">Bridge</button>
+          <button class="install-tab" data-tab="verify">Verify</button>
+          <button class="install-tab" data-tab="embed">Agent</button>
           <button class="install-tab" data-tab="curl">curl</button>
           <button class="install-tab" data-tab="brew">brew</button>
           <button class="install-tab" data-tab="npm">npx</button>
@@ -1637,16 +1645,13 @@ footer {
         </div>
         <div class="install-pane" style="position:relative;">
           <button id="install-copy-btn" type="button" aria-label="Copy install command" style="position:absolute;top:12px;right:12px;background:transparent;color:var(--text-muted);border:1px solid var(--ink-rule);padding:6px 12px;font-family:var(--font-mono);font-size:11px;letter-spacing:0.05em;text-transform:uppercase;cursor:pointer;transition:all 0.15s ease;z-index:2;">Copy</button>
-          <div class="pane active" data-pane="embed"><span class="prompt">$</span><span class="cmd">{{ site.data.cli.install.embed }}</span>      <span class="comment"># or: cursor | vscode | claude-desktop</span>
-<span class="comment"># binary + MCP config + browser bridge — all written for you</span></div>
-          <div class="pane" data-pane="curl"><span class="prompt">$</span><span class="cmd">{{ site.data.cli.install.curl }}</span>
-<span class="prompt">$</span><span class="cmd">{{ site.data.cli.mcp.stdio }}</span>      <span class="comment"># point your MCP host at this command</span></div>
-          <div class="pane" data-pane="brew"><span class="prompt">$</span><span class="cmd">{{ site.data.cli.install.brew }}</span>
-<span class="prompt">$</span><span class="cmd">{{ site.data.cli.mcp.stdio }}</span></div>
-          <div class="pane" data-pane="npm"><span class="prompt">$</span><span class="cmd">{{ site.data.cli.install.npx }}</span>
-<span class="prompt">$</span><span class="cmd">npx -y {{ site.data.cli.binary_pkg }} mcp stdio</span></div>
-          <div class="pane" data-pane="mcp"><span class="comment"># ~/.claude/mcp.json (or your host's equivalent)</span>
-{{ site.data.cli.install.mcp_config_json }}</div>
+          <div class="pane active" data-pane="bridge"><span class="cmd">{{ site.data.cli.install.bridge_setup }}</span><span class="comment">Run as the same user who opens Chrome.</span></div>
+          <div class="pane" data-pane="verify"><span class="cmd">{{ site.data.cli.install.bridge_verify }}</span><span class="comment">Keep Chrome open during all four checks.</span></div>
+          <div class="pane" data-pane="embed"><span class="cmd">{{ site.data.cli.install.embed }}</span><span class="comment">For other hosts, replace claude-code with cursor, vscode or claude-desktop.</span></div>
+          <div class="pane" data-pane="curl"><span class="cmd">{{ site.data.cli.install.curl }}</span><span class="comment">macOS and Linux</span></div>
+          <div class="pane" data-pane="brew"><span class="cmd">{{ site.data.cli.install.brew }}</span><span class="comment">macOS and Linux with Homebrew</span></div>
+          <div class="pane" data-pane="npm"><span class="cmd">{{ site.data.cli.install.npx }}</span><span class="comment">Check the CLI version from npm.</span></div>
+          <div class="pane" data-pane="mcp"><span class="cmd">{{ site.data.cli.install.mcp_config_json | strip | escape }}</span></div>
         </div>
       </div>
     </div>
@@ -1663,11 +1668,11 @@ footer {
         Install Taprun <span class="arrow">→</span>
       </a>
       <a href="https://github.com/LeonTing1010/tap?ref=taprun.dev" class="btn-ghost">
-        Read the source ↗
+        Extension and public spec ↗
       </a>
     </div>
     <p class="reveal delay-3" style="margin-top:72px; max-width:64ch; font-family:var(--font-body); font-size:16px; color:var(--text-muted); line-height:1.6; text-wrap:pretty;">
-      Taprun is MIT-licensed, written in TypeScript on Deno, ships as a single signed binary. The Chrome extension is an open extension. No license server, no phone-home, no usage telemetry. Free to use and build on — or, if you'd rather buy the outcome than the tool, the done-for-you service is $99/month. See <a href="/pricing.html" style="color:var(--signal); border-bottom:1px solid var(--signal); text-decoration:none;">pricing</a>.
+      Download the CLI for your platform and compare it with the checksums on the <a href="https://github.com/LeonTing1010/tap/releases/latest" style="color:var(--signal)">release page</a>. The CLI and extension are free to use. For managed reports, see <a href="/pricing.html" style="color:var(--signal); border-bottom:1px solid var(--signal); text-decoration:none;">pricing</a>.
     </p>
   </div>
 </section>
@@ -1954,7 +1959,7 @@ function trackEvent(name, params) {
   if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
 }
 
-// Install tab selection (curl/brew/npm/mcp)
+// Install tab selection
 document.querySelectorAll('.install-tab').forEach(tab => {
   tab.addEventListener('click', () => trackEvent('install_tab_select', { method: tab.dataset.tab }));
 });
@@ -1967,9 +1972,7 @@ document.querySelectorAll('.install-tab').forEach(tab => {
     const activePane = document.querySelector('.install-pane .pane.active');
     if (!activePane) return;
     const method = activePane.dataset.pane || 'unknown';
-    const cmds = activePane.dataset.pane === 'mcp'
-      ? activePane.textContent.trim()
-      : Array.from(activePane.querySelectorAll('.cmd')).map(c => c.textContent).join('\n');
+    const cmds = activePane.querySelector('.cmd').textContent.trim();
     try {
       await navigator.clipboard.writeText(cmds);
       btn.textContent = 'Copied';
