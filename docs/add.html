@@ -7,12 +7,12 @@ robots: "index,follow"
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Add Tap to your agent — one step, your browser, zero-token replays</title>
-<meta name="description" content="Give Claude Desktop, Claude Code, Cursor, or VS Code a pair of hands in YOUR logged-in browser. One-click bundle or one command. Credentials never leave your machine; saved taps replay at zero tokens.">
+<title>Connect Tap to your agent | MCP, Chrome and skills</title>
+<meta name="description" content="Connect Tap MCP to Claude Desktop, Claude Code, Cursor or VS Code. Set up Chrome on Windows x64, macOS or Linux and verify a saved flow.">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://taprun.dev/add">
-<meta property="og:title" content="Add Tap to your agent — one step">
-<meta property="og:description" content="Your agent is the brain. Tap is the hands — in your own logged-in browser. One-click install, zero-token replays.">
+<meta property="og:title" content="Connect Tap to your agent">
+<meta property="og:description" content="Connect the local MCP server, check your Chrome profile and try a verified read.">
 <meta property="og:url" content="https://taprun.dev/add">
 <meta property="og:type" content="article">
 <meta property="og:image" content="https://taprun.dev/social-preview.png">
@@ -71,25 +71,31 @@ robots: "index,follow"
   .panel h2 { color: var(--text); font-size: 1.25rem; margin: 0 0 6px; }
   .panel h3 { color: var(--signal); font-size: .95rem; margin: 22px 0 8px; }
   .panel p { color: var(--text-dim); font-size: .95rem; margin-bottom: 10px; }
-  .steps { counter-reset: s; list-style: none; margin: 14px 0; padding-left: 0; }
-  .steps li { counter-increment: s; position: relative; padding: 0 0 14px 44px; }
-  .steps li::before {
-    content: counter(s); position: absolute; left: 0; top: 0;
-    width: 28px; height: 28px; border-radius: 50%;
-    background: var(--signal); color: var(--ink);
-    font-family: var(--font-mono); font-weight: 700; font-size: .85rem;
-    display: flex; align-items: center; justify-content: center;
-  }
   /* <pre> sits on the panel surface, so it drops to the page floor to read
      as a recessed block rather than blending into the card. */
   pre {
     background: var(--ink);
     padding: 14px 16px;
     font-size: .82rem; line-height: 1.6;
-    margin: 8px 0 4px; position: relative;
+    margin: 8px 0 14px;
+    display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+  pre code { grid-area: 1 / 1; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .wrap p { overflow-wrap: anywhere; }
+  @media (max-width: 700px) {
+    .tabs { gap: 0; margin-bottom: 12px; }
+    .tab { width: 100%; text-align: left; min-height: 44px; }
+    .tab:last-child { border-bottom: 1px solid var(--ink-rule); }
+    .panel { padding: 18px 16px; }
+    pre { padding: 12px; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+    pre code { grid-area: 2 / 1; }
+    pre .copybtn { grid-area: 1 / 1; justify-self: end; min-height: 34px; padding: 6px 12px; }
+    .panel .btn { display: block; width: fit-content; margin-bottom: 12px; }
+
   }
   .copybtn {
-    position: absolute; top: 8px; right: 8px;
+    grid-area: 1 / 2;
     font: 500 .7rem var(--font-mono);
     background: var(--ink-raised); color: var(--text-dim);
     border: 1px solid var(--ink-rule); border-radius: 0;
@@ -122,53 +128,56 @@ robots: "index,follow"
 <body>
 <div class="wrap">
   <div class="kicker">Add Tap to your agent</div>
-  <h1>Your agent is the brain.<br>Give it hands in <em>your</em> browser.</h1>
-  <p class="sub">Tap is a local MCP server that drives your own logged-in Chrome — and saves
-  every task as a <b>tap</b> that replays deterministically at <b>zero tokens</b>.</p>
-  <p class="trust"><b>Local-first:</b> credentials never leave your machine. No cloud proxy,
-  no API key inside the engine, no telemetry. <a href="https://github.com/LeonTing1010/tap/blob/main/SECURITY.md">Threat model →</a></p>
+  <h1>Connect Tap to <em>your agent</em></h1>
+  <p class="sub">Choose one way to connect the local MCP server. Add the Chrome bridge
+  when a task needs your browser profile. Public API reads can run without a tab.</p>
+  <p class="trust">The local server runs on this computer. Review which results you
+  share with your agent. <a href="https://github.com/LeonTing1010/tap/blob/main/SECURITY.md">Threat model →</a></p>
 
-  <div class="tabs" role="tablist">
-    <button class="tab active" data-panel="p-agent">① Your agent + your Chrome</button>
-    <button class="tab" data-panel="p-noext">② No extension</button>
-    <button class="tab" data-panel="p-remote">③ Try it remote (zero install)</button>
+  <div class="tabs" role="group" aria-label="Connection method">
+    <button class="tab active" aria-pressed="true" aria-controls="p-agent" data-panel="p-agent">Your Chrome profile</button>
+    <button class="tab" aria-pressed="false" aria-controls="p-noext" data-panel="p-noext">Separate local profile</button>
+    <button class="tab" aria-pressed="false" aria-controls="p-remote" data-panel="p-remote">Remote demo</button>
   </div>
 
   <!-- ① The moat path: local + extension -->
   <section class="panel active" id="p-agent">
-    <h2>Full power: your real, logged-in browser</h2>
-    <p>Two actions total. The Chrome Web Store click is the trust step — you are
-    consciously handing your agent your browser. Nothing else is manual.</p>
+    <h2>Use your Chrome profile</h2>
+    <p>Choose the setup for your agent, then check the connection in the intended Chrome profile.</p>
 
-    <h3>Claude Desktop — one-click bundle</h3>
-    <ol class="steps">
-      <li><a class="btn" href="https://github.com/LeonTing1010/tap/releases/latest/download/tap.mcpb">Download tap.mcpb</a>
-        then double-click it (Claude Desktop installs it as an extension).</li>
-      <li><a class="btn ghost" href="https://chromewebstore.google.com/detail/llcidejeoobdegbkolbjhfoeckphldce">Add the Tap extension to Chrome</a>
-        — the one manual click.</li>
-    </ol>
-    <p>That's it. The bundle installs the engine to <code>~/.tap/bin</code> on first
-    run; the bridge registers itself; your next message to Claude can drive the browser.</p>
-
-    <h3>Claude Code — one-step plugin (recommended)</h3>
+    <h3>Claude Code plugin</h3>
     <pre><button class="copybtn">copy</button><code>/plugin marketplace add LeonTing1010/taprun
 /plugin install tap@taprun
 /reload-plugins</code></pre>
-    <p>Three slash commands, all inside Claude Code — no terminal, no JSON, no restart.
-    Installs the Tap MCP server <em>and</em> the capture-replay skill together. For
-    logged-in sites, then run <code>/tap:setup</code> (installs the CLI + Chrome bridge
-    and opens the extension page).</p>
-    <p>Prefer the terminal? <code>brew install LeonTing1010/tap/taprun &amp;&amp; tap embed claude-code</code>
-    — …or with npx (no brew): <code>npx -y @taprun/cli embed claude-code</code>.</p>
+    <p>The <a href="https://github.com/LeonTing1010/taprun">Tap plugin</a> includes
+    MCP and three skills. Use <code>/tap:setup</code> for Chrome,
+    <code>/tap:capture-replay</code> to save and verify results and
+    <code>/tap:triggers</code> for macOS launchd jobs. The plugin uses Node.js
+    and <code>npx</code>. Skip separate MCP registration if it is already connected.</p>
+    <p>Already installed? Update the plugin and reload it.</p>
+    <pre><button class="copybtn">copy</button><code>/plugin update tap@taprun
+/reload-plugins</code></pre>
 
-    <h3>Cursor / VS Code</h3>
-    <pre><button class="copybtn">copy</button><code>npx -y @taprun/cli embed cursor   # or: embed vscode</code></pre>
-    <p>Prints a one-click deep link + the <code>mcp.json</code> snippet.</p>
+    <h3>Claude Desktop bundle</h3>
+    <p><a class="btn" href="https://github.com/LeonTing1010/tap/releases/latest/download/tap.mcpb">Download tap.mcpb</a>
+    Open the file in Claude Desktop and review its permissions.</p>
 
+    <h3>Cursor or VS Code</h3>
+    <p>Run the following command with Node.js installed. For VS Code, replace <code>cursor</code> with <code>vscode</code>.</p>
+    <pre><button class="copybtn">copy</button><code>npx -y @taprun/cli@latest embed cursor</code></pre>
+    <p>Use the link or copy the configuration from the output. Reconnect the MCP server after an upgrade.</p>
+
+    <h3>Check the bridge</h3>
+    <p>For Chrome on Windows x64, use Tap 0.30.4 or later. After upgrading an earlier
+    Windows CLI, repeat setup under your Chrome user account. In PowerShell,
+    substitute <code>npx.cmd</code> if <code>npx.ps1</code> cannot run.</p>
+    <pre><button class="copybtn">copy</button><code>{{ site.data.cli.install.bridge_setup }}</code></pre>
+    <p>Install the <a href="https://chromewebstore.google.com/detail/tap/llcidejeoobdegbkolbjhfoeckphldce">Taprun extension</a>
+    if missing. Open its popup and click <b>Retry</b> if needed. Check the live connection.</p>
+    <pre><button class="copybtn">copy</button><code>{{ site.data.cli.install.bridge_verify }}</code></pre>
     <div class="note">
-      Verify any time: <code>tap embed --verify</code> walks the ladder —
-      stable binary → bridge manifest → extension → live socket — and names
-      the exact fix for the first missing rung.
+      See <a href="/install#windows">Windows setup and upgrades</a> for profile and policy issues.
+      A working bridge confirms connectivity. Check the requested account and result separately.
     </div>
   </section>
 
@@ -200,34 +209,30 @@ robots: "index,follow"
 
   <!-- ③ Remote demo funnel -->
   <section class="panel" id="p-remote">
-    <h2>Zero install: try 208 pre-built taps on our demo browser</h2>
-    <p>Point any remote-capable MCP client at:</p>
+    <h2>Try a public read</h2>
+    <p>Use this address with a client that supports remote MCP servers.</p>
     <pre><button class="copybtn">copy</button><code>https://mcp.taprun.dev/mcp</code></pre>
-    <p>100 free calls/day. Read-only, public-page taps only — the demo browser has
-    no logins and accepts no credentials, <em>by design</em>.</p>
-    <div class="note">
-      This is the test drive, not the product. Everything that makes Tap
-      worth keeping — <b>your</b> logged-in sessions, write actions,
-      zero-token local replays — requires the local install. When a demo tap
-      does something useful, tab ① makes it run in your own browser in two
-      actions.
-    </div>
+    <div class="note">Keep personal information and credentials out of demo requests.
+    Choose the local server for tasks that need your signed-in profile.</div>
   </section>
 
   <div class="foot">
-    <p>What you get in every case: 4 MCP verbs (<code>capture / verify / mark / run</code>) +
-    your saved taps as resources. AI participates only at compile time —
-    replays are pure data, <b>zero tokens</b>.</p>
-    <p style="margin-top:8px"><a href="/">Home</a> · <a href="/install">Extension install detail</a> ·
+    <p>Check the local MCP tools (<code>capture / verify / mark / run</code>) and list your saved flows.
+    An inspection with <code>saved: false</code> has not created a flow.
+    Try a <a href="/capture/">read-only example</a> and <a href="/verify/">check the result</a>.</p>
+    <p style="margin-top:8px"><a href="/">Home</a> · <a href="/install">Chrome setup</a> ·
+    <a href="/skill-setup.md" lang="zh">中文技能指南</a> ·
     <a href="https://github.com/LeonTing1010/tap">GitHub</a></p>
   </div>
 </div>
 <script>
   document.querySelectorAll('.tab').forEach(function (t) {
     t.addEventListener('click', function () {
-      document.querySelectorAll('.tab').forEach(function (x) { x.classList.remove('active'); });
+      document.querySelectorAll('.tab').forEach(function (x) {
+        x.classList.toggle('active', x === t);
+        x.setAttribute('aria-pressed', String(x === t));
+      });
       document.querySelectorAll('.panel').forEach(function (x) { x.classList.remove('active'); });
-      t.classList.add('active');
       document.getElementById(t.dataset.panel).classList.add('active');
     });
   });
