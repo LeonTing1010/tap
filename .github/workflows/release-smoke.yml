@@ -19,48 +19,55 @@ on:
     types: [published]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  # Release creation precedes npm publication. Wait once on Linux before
+  # starting the cold installs so npx never primes a cache with the old CLI.
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.registry.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: registry
+        env:
+          TAG: ${{ github.event.release.tag_name || (github.ref_type == 'tag' && github.ref_name) || '' }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^version: "([0-9]+[.][0-9]+[.][0-9]+)"$/\1/p' docs/_data/cli.yml)
+          [[ "$version" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]]
+          if [[ -n "$TAG" && "$TAG" != "v$version" ]]; then
+            echo "::error::Release tag $TAG disagrees with cli.yml v$version"
+            exit 1
+          fi
+          for attempt in {1..30}; do
+            if latest=$(npm view @taprun/cli dist-tags.latest --prefer-online --fetch-retries=0 --fetch-timeout=8000) && [[ "$latest" == "$version" ]]; then
+              echo "version=$version" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Waiting for npm latest $version (observed ${latest:-unavailable})"
+            if [[ $attempt -lt 30 ]]; then sleep 30; fi
+          done
+          echo "::error::npm latest never reached $version"
+          exit 1
+
   npx-install:
+    needs: published
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
-
-      - name: Run literal install command from docs/_data/cli.yml
-        run: |
-          # Source the EXACT command shown in the install section, not a
-          # paraphrase. Same single-source-of-truth principle as cli-drift.yml.
-          NPX_CMD=$(grep -E '^\s*npx:' docs/_data/cli.yml | sed -E 's/.*"(.*)".*/\1/')
-          echo "::notice::install command from cli.yml: $NPX_CMD"
-          $NPX_CMD
-
-      - name: MCP stdio returns the 4 bare meta verbs
-        # Step-level backstop replaces the prior in-script `timeout 60`,
-        # which silently no-op'd on macOS runners (`timeout` is GNU
-        # coreutils, not shipped by default on macos-* — caused exit 127
-        # hidden behind `2>/dev/null`, surfacing as "no output" false
-        # positive). 2-min cap; tap mcp stdio responds in well under 1s,
-        # so anything longer is a real hang. Same fix as brew-smoke.yml.
-        timeout-minutes: 2
-        run: |
-          # Pipe a single tools/list JSON-RPC request to the stdio MCP server.
-          # The server reads stdin until EOF, writes one response line, exits.
-          REQ='{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-          OUT=$(echo "$REQ" | npx -y @taprun/cli mcp stdio 2>/dev/null | head -1)
-          if [ -z "$OUT" ]; then
-            echo "::error::MCP stdio produced no output"
-            exit 1
-          fi
-          NAMES=$(echo "$OUT" | jq -r '.result.tools | map(.name) | sort | join(",")')
-          if [ "$NAMES" != "capture,mark,run,verify" ]; then
-            echo "::error::tools/list arity drift — expected capture,mark,run,verify; got: $NAMES"
-            echo "Full response: $OUT"
-            exit 1
-          fi
-          echo "::notice::tools/list returned 4 bare verbs as expected"
+      - name: Verify the documented install and MCP server match the release
+        timeout-minutes: 3
+        env:
+          EXPECTED: ${{ needs.published.outputs.version }}
+        run: bash test/release-smoke/check.sh "$EXPECTED"

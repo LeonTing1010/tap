@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Extension archive and offline replay checks
-        run: node --test extension/test/package.test.mjs test/golden-replay/replay.test.mjs
+        run: node --test extension/test/package.test.mjs test/golden-replay/replay.test.mjs test/release-smoke/check.test.mjs
       - name: Protocol contract
         run: node extension/test/protocol.test.mjs
       - name: Architecture
